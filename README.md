@@ -4,6 +4,9 @@ Encore is a [BepInEx 6](https://github.com/BepInEx/BepInEx) plugin that loads **
 
 > **Fan-made and unofficial.** Encore isn't affiliated with or endorsed by RedOctane Games. "Stage Tour" is a trademark of RedOctane Games LLC. Encore doesn't include, download or unlock any official or copyrighted songs, and it never touches the game's song package.
 
+> **Just want to play custom charts?** [Clone Hero](https://clonehero.net) and [YARG](https://yarg.in) are free, built for exactly that, and are the best place to do it.
+> Encore is for people who **already own Stage Tour** and want their existing Clone Hero charts to work in it too. It doesn't include, download or unlock any songs.
+
 **Status:** 0.5.0 beta. Built and tested against Stage Tour `v0.4+c004559` (Steam, Windows).
 
 ## Features
