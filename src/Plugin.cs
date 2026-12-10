@@ -16,7 +16,7 @@ namespace Encore
     {
         public const string Guid = "com.encore.stagetour";
         public const string Name = "Encore";
-        public const string Version = "0.5.2";
+        public const string Version = "0.5.1";
 
         internal static new ManualLogSource Log;
 
