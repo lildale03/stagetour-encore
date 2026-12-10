@@ -14,12 +14,14 @@ namespace Encore.Songs
         public byte GuitarDiffs, BassDiffs, DrumDiffs; // bit d set = difficulty d has notes
         public bool DrumsLegacy;
         public bool HasVocals;
+        public byte ChartedGuitar, ChartedBass, ChartedDrums;
         public double Bpm;
         public bool Failed;
 
         public static SongMeta FromChart(SongChart c)
         {
-            var m = new SongMeta { DrumsLegacy = c.Drums.Legacy, HasVocals = !c.Vocals.IsEmpty };
+            var m = new SongMeta { DrumsLegacy = c.Drums.Legacy, HasVocals = !c.Vocals.IsEmpty,
+                                   ChartedGuitar = c.ChartedGuitar, ChartedBass = c.ChartedBass, ChartedDrums = c.ChartedDrums };
             for (int d = 0; d < 4; d++)
             {
                 if (c.Guitar.Difficulties[d].Count > 0) m.GuitarDiffs |= (byte)(1 << d);
@@ -57,7 +59,7 @@ namespace Encore.Songs
                 foreach (var line in File.ReadLines(path))
                 {
                     var p = line.Split('\t');
-                    if (p.Length < 9) continue; // older cache format: re-read the song
+                    if (p.Length < 12) continue; // older cache format: re-read the song
                     var m = new SongMeta
                     {
                         GuitarDiffs = byte.Parse(p[2]), BassDiffs = byte.Parse(p[3]), DrumDiffs = byte.Parse(p[4]),
@@ -65,6 +67,7 @@ namespace Encore.Songs
                         Bpm = double.Parse(p[6], CultureInfo.InvariantCulture),
                         Failed = p[7] == "1",
                         HasVocals = p[8] == "1",
+                        ChartedGuitar = byte.Parse(p[9]), ChartedBass = byte.Parse(p[10]), ChartedDrums = byte.Parse(p[11]),
                     };
                     d[p[0]] = (p[1], m);
                 }
@@ -81,7 +84,7 @@ namespace Encore.Songs
                 var lines = songs.Where(s => s.Meta != null).Select(s => string.Join("\t",
                     s.ChartPath, Stamp(s), s.Meta.GuitarDiffs, s.Meta.BassDiffs, s.Meta.DrumDiffs,
                     s.Meta.DrumsLegacy ? "1" : "0", s.Meta.Bpm.ToString(CultureInfo.InvariantCulture), s.Meta.Failed ? "1" : "0",
-                    s.Meta.HasVocals ? "1" : "0"));
+                    s.Meta.HasVocals ? "1" : "0", s.Meta.ChartedGuitar, s.Meta.ChartedBass, s.Meta.ChartedDrums));
                 File.WriteAllLines(path, lines);
             }
             catch (Exception e) { Plugin.Log.LogWarning($"Could not save song cache: {e.Message}"); }
@@ -94,7 +97,7 @@ namespace Encore.Songs
             string ini = Path.Combine(s.Folder, "song.ini");
             long iniT = File.Exists(ini) ? File.GetLastWriteTimeUtc(ini).Ticks : 0;
             // "v2" = metadata includes generated difficulties; bump when meta meaning changes.
-            return "v2:" + (Plugin.CfgFillDifficulties.Value ? "f:" : "") +
+            return "v3:" + (Plugin.CfgFillDifficulties.Value ? "f:" : "") +
                    chart.ToString(CultureInfo.InvariantCulture) + ":" + iniT.ToString(CultureInfo.InvariantCulture);
         }
     }

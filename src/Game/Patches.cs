@@ -244,7 +244,16 @@ namespace Encore.Game
                 var song = SongLibrary.Get(entry.Id);
                 if (song == null) return;
 
-                if (string.IsNullOrEmpty(song.Ini.Get("sub_genre", "")))
+                string notice = Plugin.CfgDifficultyNotice.Value ? DifficultyNotice.For(song) : null;
+                if (notice != null && __instance._subGenreText != null)
+                {
+                    // Use the sub-genre slot ("Genre / ...") for the notice.
+                    __instance._subGenreTextSeparator?.SetActive(true);
+                    __instance._subGenreText.gameObject.SetActive(true);
+                    __instance._subGenreText.text = $"<color=#FFD54A>{notice}</color>";
+                    _hidSubGenre = true; // restore normal behavior for the next official song
+                }
+                else if (string.IsNullOrEmpty(song.Ini.Get("sub_genre", "")))
                 {
                     __instance._subGenreTextSeparator?.SetActive(false);
                     __instance._subGenreText?.gameObject.SetActive(false);

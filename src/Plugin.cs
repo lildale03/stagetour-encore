@@ -16,7 +16,7 @@ namespace Encore
     {
         public const string Guid = "com.encore.stagetour";
         public const string Name = "Encore";
-        public const string Version = "0.5.1";
+        public const string Version = "0.5.2";
 
         internal static new ManualLogSource Log;
 
@@ -36,6 +36,7 @@ namespace Encore
         internal static ConfigEntry<bool> CfgMuteMissSounds;
         internal static ConfigEntry<bool> CfgHideConsole;
         internal static ConfigEntry<bool> CfgFillDifficulties;
+        internal static ConfigEntry<bool> CfgDifficultyNotice;
         internal static ConfigEntry<string> CfgMenuKey;
         internal static ConfigEntry<int> CfgVocalPitchOffset;
         internal const string CustomGenreName = "Custom Songs";
@@ -60,7 +61,9 @@ namespace Encore
             CfgUnloadAfterScan = Config.Bind("Songs", "UnloadChartsAfterScan", true,
                 "Free parsed charts after building the song list (they are re-read when played).");
 
-            CfgFillDifficulties = Config.Bind("Charts", "GenerateMissingDifficulties", true,
+            CfgDifficultyNotice = Config.Bind("Songs", "ShowChartedDifficulties", true,
+                "In the music library, note when a custom song doesn't chart every difficulty (e.g. \"Expert only\").");
+                        CfgFillDifficulties = Config.Bind("Charts", "GenerateMissingDifficulties", true,
                 "Many custom charts only have Expert. Fill missing difficulties from the nearest one, thinned out.");
                         CfgHideConsole = Config.Bind("General", "HideBepInExConsole", true,
                 "Turn off BepInEx's console window after the first launch (it shows setup progress the first time).");

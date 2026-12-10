@@ -123,5 +123,7 @@ namespace Encore.Charts
         public VocalTrack Vocals = new VocalTrack();
 
         public long LastTick;
+        /// Bit d set = difficulty d was in the original chart (before any were generated).
+        public byte ChartedGuitar, ChartedBass, ChartedDrums;
     }
 }

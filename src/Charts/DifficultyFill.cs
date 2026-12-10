@@ -12,6 +12,21 @@ namespace Encore.Charts
         private static readonly double[] MinGap = { 1.0, 0.5, 0.0, 0.0 };
         private static readonly int[] MaxChord = { 1, 2, 5, 5 };
 
+        public static byte Mask<T>(List<T>[] diffs)
+        {
+            byte m = 0;
+            for (int d = 0; d < 4; d++) if (diffs[d].Count > 0) m |= (byte)(1 << d);
+            return m;
+        }
+
+        /// Records what the chart really has; call before Apply.
+        public static void RecordCharted(SongChart chart)
+        {
+            chart.ChartedGuitar = Mask(chart.Guitar.Difficulties);
+            chart.ChartedBass = Mask(chart.Bass.Difficulties);
+            chart.ChartedDrums = Mask(chart.Drums.Difficulties);
+        }
+
         public static void Apply(SongChart chart)
         {
             Guitar(chart.Guitar, chart.Resolution);
