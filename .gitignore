@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+release/
+*.zip
+# Never commit game files or generated interop assemblies
+interop/
+BepInEx/
+BepInEx-*.zip

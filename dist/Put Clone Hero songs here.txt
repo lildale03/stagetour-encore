@@ -1,0 +1,1 @@
+Put your Clone Hero song folders in here (each with notes.mid or notes.chart, song.ini and audio).

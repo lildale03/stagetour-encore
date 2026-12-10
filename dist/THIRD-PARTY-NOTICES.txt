@@ -1,0 +1,19 @@
+Encore bundles the following third-party software.
+
+BepInEx 6.0.0-be.793 (Unity IL2CPP, win-x64)
+  https://github.com/BepInEx/BepInEx
+  Licensed under the GNU Lesser General Public License v2.1 (LGPL-2.1).
+  Unmodified official build from https://builds.bepinex.dev/projects/bepinex_be
+  Source code: https://github.com/BepInEx/BepInEx (commit dbc82f05b8ea34833de5b6a723eb60dd8398e0b1)
+  BepInEx itself bundles further components (HarmonyX, MonoMod, Il2CppInterop,
+  Cpp2IL, UnityDoorstop, .NET runtime); see their respective licenses at the
+  links in BepInEx's repository.
+
+NVorbis
+  https://github.com/NVorbis/NVorbis - MIT License
+
+StbImageSharp
+  https://github.com/StbSharp/StbImageSharp - Public Domain / MIT
+
+Stage Tour is a trademark of RedOctane Games LLC. Encore is not affiliated with
+or endorsed by RedOctane Games.

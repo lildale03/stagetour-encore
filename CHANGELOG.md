@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.5.0 (beta), first public release
+- Clone Hero songs (`.mid` / `.chart`) in the music library: guitar, groove, drums (incl. 5-lane to 4-lane pro) and vocals.
+- All stems through the game's mixer; split stems premixed at load.
+- Previews, album art, length and BPM in the music library.
+- "Custom Songs" genre filter.
+- Background scanning with a chart cache and an on-screen loading counter.
+- Spelling normalization for genre, artist and album (fixes crashes with large libraries).
+- Generated drummer animations and singer lip sync.
+- F8 menu: refresh song list, mute miss sounds, toggles.
+- Score uploads blocked for custom songs.
