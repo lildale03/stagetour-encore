@@ -16,7 +16,7 @@ namespace Encore
     {
         public const string Guid = "com.encore.stagetour";
         public const string Name = "Encore";
-        public const string Version = "0.5.0";
+        public const string Version = "0.5.1";
 
         internal static new ManualLogSource Log;
 
@@ -35,6 +35,7 @@ namespace Encore
         internal static ConfigEntry<bool> CfgVocals;
         internal static ConfigEntry<bool> CfgMuteMissSounds;
         internal static ConfigEntry<bool> CfgHideConsole;
+        internal static ConfigEntry<bool> CfgFillDifficulties;
         internal static ConfigEntry<string> CfgMenuKey;
         internal static ConfigEntry<int> CfgVocalPitchOffset;
         internal const string CustomGenreName = "Custom Songs";
@@ -59,7 +60,9 @@ namespace Encore
             CfgUnloadAfterScan = Config.Bind("Songs", "UnloadChartsAfterScan", true,
                 "Free parsed charts after building the song list (they are re-read when played).");
 
-            CfgHideConsole = Config.Bind("General", "HideBepInExConsole", true,
+            CfgFillDifficulties = Config.Bind("Charts", "GenerateMissingDifficulties", true,
+                "Many custom charts only have Expert. Fill missing difficulties from the nearest one, thinned out.");
+                        CfgHideConsole = Config.Bind("General", "HideBepInExConsole", true,
                 "Turn off BepInEx's console window after the first launch (it shows setup progress the first time).");
                         CfgMuteMissSounds = Config.Bind("Gameplay", "MuteMissSounds", false,
                 "Silence the miss/overstrum sound effects (all songs).");

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 (beta)
+- Charts that only have some difficulties (often Expert-only) now get the missing ones generated from the nearest difficulty, thinned out for Medium and Easy. Previously, picking a missing difficulty showed an empty highway. (Turn off with `GenerateMissingDifficulties`.)
+- Menu previews no longer premix stems for every song you scroll past, only the one you stop on.
+
 ## 0.5.0 (beta), first public release
 - Clone Hero songs (`.mid` / `.chart`) in the music library: guitar, groove, drums (incl. 5-lane to 4-lane pro) and vocals.
 - All stems through the game's mixer; split stems premixed at load.

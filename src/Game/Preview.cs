@@ -12,7 +12,7 @@ namespace Encore.Game
     /// Split stems are premixed on a background thread so scrolling never stalls.
     public static class Preview
     {
-        private static int _request;
+        private static volatile int _request;
         private static CustomSong _pending;
         private static float _startAfter;
         private static volatile int _preparedRequest = -1;
@@ -31,11 +31,16 @@ namespace Encore.Game
             int id = ++_request;
             _pending = song;
             _startAfter = Time.realtimeSinceStartup + Math.Max(0f, delaySeconds);
-            Task.Run(() =>
+            int delayMs = (int)(Math.Max(0f, delaySeconds) * 1000);
+            Task.Run(async () =>
             {
+                // Wait out the hover delay first: if the player has already scrolled on,
+                // don't spend seconds decoding stems nobody will hear.
+                if (delayMs > 0) await Task.Delay(delayMs);
+                if (id != _request) return;
                 try { Premix.Prepare(song); }
                 catch (Exception e) { Plugin.Log.LogWarning($"Preview premix: {e.Message}"); }
-                _preparedRequest = id;
+                if (id == _request) _preparedRequest = id;
             });
         }
 

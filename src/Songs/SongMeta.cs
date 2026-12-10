@@ -93,7 +93,9 @@ namespace Encore.Songs
             long chart = File.GetLastWriteTimeUtc(s.ChartPath).Ticks;
             string ini = Path.Combine(s.Folder, "song.ini");
             long iniT = File.Exists(ini) ? File.GetLastWriteTimeUtc(ini).Ticks : 0;
-            return chart.ToString(CultureInfo.InvariantCulture) + ":" + iniT.ToString(CultureInfo.InvariantCulture);
+            // "v2" = metadata includes generated difficulties; bump when meta meaning changes.
+            return "v2:" + (Plugin.CfgFillDifficulties.Value ? "f:" : "") +
+                   chart.ToString(CultureInfo.InvariantCulture) + ":" + iniT.ToString(CultureInfo.InvariantCulture);
         }
     }
 }

@@ -7,7 +7,7 @@ Encore is a [BepInEx 6](https://github.com/BepInEx/BepInEx) plugin that loads **
 > **Just want to play custom charts?** [Clone Hero](https://clonehero.net) and [YARG](https://yarg.in) are free, built for exactly that, and are the best place to do it.
 > Encore is for people who **already own Stage Tour** and want their existing Clone Hero charts to work in it too. It doesn't include, download or unlock any songs.
 
-**Status:** 0.5.0 beta. Built and tested against Stage Tour `v0.4+c004559` (Steam, Windows).
+**Status:** 0.5.1 beta. Built and tested against Stage Tour `v0.4+c004559` (Steam, Windows).
 
 ## Features
 
@@ -95,6 +95,7 @@ Settings are stored in `BepInEx\config\com.encore.stagetour.cfg`. That file is c
 | `ShowLoadingProgress` | `true` | Show the loading counter while songs load. |
 | `MenuKey` | `F8` | Key that opens the Encore menu. |
 | `HideBepInExConsole` | `true` | Hide BepInEx's console after the first launch. |
+| `GenerateMissingDifficulties` | `true` | Fill difficulties a chart doesn't have (e.g. Expert-only charts) from the nearest one. |
 | `Diagnostics` | `false` | Write detailed internal data to the log, for bug reports. |
 
 ## Online play and your account

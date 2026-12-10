@@ -52,6 +52,7 @@ namespace Encore.Songs
             {
                 if (_chart != null) return _chart;
                 _chart = IsMidi ? MidiChartParser.Parse(ChartPath, Ini) : DotChartParser.Parse(ChartPath, Ini);
+                if (Plugin.CfgFillDifficulties.Value) DifficultyFill.Apply(_chart);
                 return _chart;
             }
         }
