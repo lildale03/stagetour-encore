@@ -40,6 +40,7 @@ namespace Encore.Game
             Items.Add(new Item { Label = "Refresh custom song list", Run = StartRefresh });
             Items.Add(Toggle("Miss note sounds", Plugin.CfgMuteMissSounds, invert: true));
             Items.Add(Toggle("Always show lyrics (when nobody sings)", Plugin.CfgAlwaysShowLyrics));
+            Items.Add(new Item { Label = "Move / resize lyrics", Run = () => { _open = false; LyricsOverlay.StartAdjust(); } });
             Items.Add(Toggle("Song previews in the music library", Plugin.CfgPreview));
             Items.Add(Toggle("Loading progress text", Plugin.CfgOverlay));
             Items.Add(Toggle("\"Custom Songs\" genre tag (applies on refresh)", Plugin.CfgCustomGenre));
@@ -63,6 +64,7 @@ namespace Encore.Game
                 if (kb == null) return;
                 BuildItems();
 
+                if (LyricsOverlay.Adjusting) return;
                 if (KeyPressed(kb, Plugin.CfgMenuKey.Value)) { _open = !_open; Render(); }
 
                 if (_open)
@@ -81,7 +83,7 @@ namespace Encore.Game
             }
         }
 
-        private static bool KeyPressed(Keyboard kb, string name)
+        internal static bool KeyPressed(Keyboard kb, string name)
         {
             switch ((name ?? "F8").ToUpperInvariant())
             {
@@ -170,7 +172,7 @@ namespace Encore.Game
             _root.SetActive(true);
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("<b><size=120%>ENCORE</size></b>   <alpha=#88>custom songs for Stage Tour</alpha>");
+            sb.AppendLine("<b><size=120%>ENCORE</size></b>   <alpha=#88>custom songs for Stage Tour<alpha=#FF>");
             sb.AppendLine();
             for (int i = 0; i < Items.Count; i++)
             {
@@ -181,7 +183,7 @@ namespace Encore.Game
             }
             sb.AppendLine();
             if (_status.Length > 0) sb.AppendLine($"<color=#9FD8FF>{_status}</color>");
-            sb.Append($"<alpha=#88>{SongLibrary.All.Count} custom songs loaded  ·  press {Plugin.CfgMenuKey.Value} to close</alpha>");
+            sb.Append($"<alpha=#88>{SongLibrary.All.Count} custom songs loaded  ·  press {Plugin.CfgMenuKey.Value} to close<alpha=#FF>");
             _text.text = sb.ToString();
         }
 

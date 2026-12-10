@@ -38,14 +38,17 @@ namespace Encore
         internal static ConfigEntry<bool> CfgFillDifficulties;
         internal static ConfigEntry<bool> CfgDifficultyNotice;
         internal static ConfigEntry<bool> CfgAlwaysShowLyrics;
-        internal static ConfigEntry<float> CfgLyricsTopOffset;
+        internal static ConfigEntry<float> CfgLyricsX, CfgLyricsY, CfgLyricsSize;
         internal static ConfigEntry<string> CfgMenuKey;
         internal static ConfigEntry<int> CfgVocalPitchOffset;
         internal const string CustomGenreName = "Custom Songs";
 
+        internal static Plugin Instance;
+
         public override void Load()
         {
             Log = base.Log;
+            Instance = this;
 
             string gameDir = Paths.GameRootPath;
             CfgSongFolders = Config.Bind("Songs", "SongFolders", Path.Combine(gameDir, "CustomSongs"),
@@ -73,8 +76,12 @@ namespace Encore
                 "Silence the miss/overstrum sound effects (all songs).");
             CfgAlwaysShowLyrics = Config.Bind("Gameplay", "AlwaysShowLyrics", false,
                 "Show the song's lyrics at the top of the screen when nobody is playing vocals (all songs).");
-            CfgLyricsTopOffset = Config.Bind("Gameplay", "LyricsTopOffset", 40f,
-                "Distance in pixels from the top of the screen to the lyrics (raise it if they cover part of the HUD).");
+            CfgLyricsY = Config.Bind("Lyrics", "PositionFromTop", 160f,
+                "Pixels from the top of the screen to the lyrics. Easiest to set in game: F8, then 4.");
+            CfgLyricsX = Config.Bind("Lyrics", "PositionSideways", 0f,
+                "Pixels left (negative) or right (positive) of the center of the screen.");
+            CfgLyricsSize = Config.Bind("Lyrics", "TextSize", 40f,
+                "Size of the lyrics text.");
             CfgMenuKey = Config.Bind("General", "MenuKey", "F8",
                 "Key that opens the Encore menu in game.");
                         CfgVocals = Config.Bind("Charts", "ImportVocals", true,

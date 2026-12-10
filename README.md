@@ -72,11 +72,12 @@ To uninstall manually, delete `BepInEx\plugins\Encore`. To remove the loader too
 | 1 | Refresh the custom song list (rescans folders, no restart needed) |
 | 2 | Turn miss note sounds on or off |
 | 3 | Always show lyrics (when nobody is playing vocals) |
-| 4 | Turn song previews on or off |
-| 5 | Turn the loading progress text on or off |
-| 6 | Turn the "Custom Songs" genre tag on or off |
-| 7 | Turn vocal import on or off |
-| 8 | Turn online score upload blocking on or off |
+| 4 | Move or resize the lyrics: arrow keys move them, `-` / `+` change the size, Shift goes faster, R resets, F8 saves |
+| 5 | Turn song previews on or off |
+| 6 | Turn the loading progress text on or off |
+| 7 | Turn the "Custom Songs" genre tag on or off |
+| 8 | Turn vocal import on or off |
+| 9 | Turn online score upload blocking on or off |
 
 The menu uses number keys so the game's own menus underneath don't move while it's open.
 
@@ -90,7 +91,9 @@ Settings are stored in `BepInEx\config\com.encore.stagetour.cfg`. That file is c
 | `BlockOnlineScoreUpload` | `true` | Never send custom-song performances to Stage Tour's servers. |
 | `MuteMissSounds` | `false` | Silence miss and overstrum sounds in all songs. |
 | `AlwaysShowLyrics` | `false` | Show lyrics at the top of the screen when nobody is playing vocals. |
-| `LyricsTopOffset` | `40` | Pixels from the top of the screen to the lyrics. |
+| `PositionFromTop` | `160` | Lyrics: pixels from the top of the screen (easier to set with F8, 4). |
+| `PositionSideways` | `0` | Lyrics: pixels left (negative) or right (positive) of center. |
+| `TextSize` | `40` | Lyrics: text size. |
 | `MenuPreview` | `true` | Preview custom songs in the music library. |
 | `ImportVocals` | `true` | Load `PART VOCALS`. |
 | `VocalPitchOffset` | `0` | Shift the vocal pitch line by this many semitones (try `12` or `-12` if a song sits an octave off). |

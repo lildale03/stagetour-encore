@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.5.1 (beta)
-- New option **Always show lyrics** (F8 menu, or `AlwaysShowLyrics`): shows the song's lyrics at the top of the screen when nobody is playing vocals. Works for official and custom songs.
+- New option **Always show lyrics** (F8 menu, or `AlwaysShowLyrics`): shows the song's lyrics at the top of the screen when nobody is playing vocals. Works for official and custom songs. Move and resize them in game with F8, then 4.
 - The music library notes when a custom song doesn't chart every difficulty, e.g. "Expert only (others auto-generated)", in the spot next to the genre. (Turn off with `ShowChartedDifficulties`.)
 - Charts that only have some difficulties (often Expert-only) now get the missing ones generated from the nearest difficulty, thinned out for Medium and Easy. Previously, picking a missing difficulty showed an empty highway. (Turn off with `GenerateMissingDifficulties`.)
 - Menu previews no longer premix stems for every song you scroll past, only the one you stop on.

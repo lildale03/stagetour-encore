@@ -30,6 +30,14 @@ namespace Encore.Game
         private static string _shown = "";
 
         private const string Sung = "#4FC3F7";
+        private static string Sample =>
+            "<mark=#00000099 padding=\"24,24,8,8\"><color=#4FC3F7>Lyrics go</color> here</mark>\n" +
+            "<size=60%><alpha=#CC>Arrows: move  ·  - / +: size  ·  Shift: faster  ·  R: reset  ·  " + Plugin.CfgMenuKey.Value + ": done<alpha=#FF></size>";
+
+        /// While true, the lyrics can be moved and resized with the keyboard.
+        public static bool Adjusting { get; private set; }
+
+        public static void StartAdjust() { Adjusting = true; }
         private const long ShowAheadUs = 2_500_000;
 
         /// Called from GameplayManager hooks so we don't have to search for it.
@@ -43,6 +51,7 @@ namespace Encore.Game
             if (_failed) return;
             try
             {
+                if (Adjusting) { Adjust(); return; }
                 if (!Plugin.CfgAlwaysShowLyrics.Value) { Hide(); return; }
                 if (!FindManager()) { Reset(); return; }
                 if (_gm.SingingPlayers > 0) { Hide(); return; }
@@ -199,7 +208,7 @@ namespace Encore.Game
             {
                 sb.Append("\n<size=75%><alpha=#99><mark=#00000066 padding=\"18,18,6,6\">");
                 AppendLine(sb, Lines[idx + 1], long.MinValue);
-                sb.Append("</mark></alpha></size>");
+                sb.Append("</mark><alpha=#FF></size>");
             }
             return sb.ToString();
         }
@@ -221,11 +230,64 @@ namespace Encore.Game
 
         private static string Escape(string s) => s.Replace("<", "<noparse><</noparse>");
 
+        private static void Adjust()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null) return;
+            if (EncoreMenu.KeyPressed(kb, Plugin.CfgMenuKey.Value))
+            {
+                Adjusting = false;
+                Plugin.Instance.Config.Save();
+                _shown = "";
+                Hide();
+                return;
+            }
+
+            float dt = Time.unscaledDeltaTime;
+            float speed = (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed ? 900f : 250f) * dt;
+            float x = Plugin.CfgLyricsX.Value, y = Plugin.CfgLyricsY.Value, size = Plugin.CfgLyricsSize.Value;
+            if (kb.leftArrowKey.isPressed) x -= speed;
+            if (kb.rightArrowKey.isPressed) x += speed;
+            if (kb.upArrowKey.isPressed) y -= speed;
+            if (kb.downArrowKey.isPressed) y += speed;
+            float sizeStep = (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed ? 60f : 20f) * dt;
+            if (kb.minusKey.isPressed || kb.numpadMinusKey.isPressed) size -= sizeStep;
+            if (kb.equalsKey.isPressed || kb.numpadPlusKey.isPressed) size += sizeStep;
+            if (kb.rKey.wasPressedThisFrame)
+            {
+                x = (float)Plugin.CfgLyricsX.DefaultValue;
+                y = (float)Plugin.CfgLyricsY.DefaultValue;
+                size = (float)Plugin.CfgLyricsSize.DefaultValue;
+            }
+            Plugin.CfgLyricsX.Value = Mathf.Round(x);
+            Plugin.CfgLyricsY.Value = Mathf.Clamp(Mathf.Round(y), 0f, 2000f);
+            Plugin.CfgLyricsSize.Value = Mathf.Clamp(Mathf.Round(size), 16f, 120f);
+
+            // Show the real lyrics if a song is playing, otherwise a sample.
+            string text = Sample;
+            if (FindManager() && _gm.Chart != null)
+            {
+                IntPtr cp = _gm.Chart.Pointer;
+                if (cp != _chartPtr) { _chartPtr = cp; Load(cp); }
+                string live = Lines.Count > 0 ? Render(_gm.SongTime._Value_k__BackingField) : "";
+                if (live.Length > 0) text = live + "\n<size=60%><alpha=#CC>Arrows: move  ·  - / +: size  ·  R: reset  ·  " + Plugin.CfgMenuKey.Value + ": done<alpha=#FF></size>";
+            }
+            Show(text);
+        }
+
+        private static void ApplyLayout()
+        {
+            if (_text == null) return;
+            _text.fontSize = Plugin.CfgLyricsSize.Value;
+            _text.rectTransform.anchoredPosition = new Vector2(Plugin.CfgLyricsX.Value, -Plugin.CfgLyricsY.Value);
+        }
+
         private static void Show(string text)
         {
             if (string.IsNullOrEmpty(text)) { Hide(); return; }
             if (_root == null) Create();
             if (!_root.activeSelf) _root.SetActive(true);
+            ApplyLayout();
             if (text != _shown) { _text.text = text; _shown = text; }
         }
 
@@ -251,7 +313,6 @@ namespace Encore.Game
                 var fonts = Resources.FindObjectsOfTypeAll(Il2CppType.Of<TMP_FontAsset>());
                 if (fonts != null && fonts.Length > 0) _text.font = fonts[0].Cast<TMP_FontAsset>();
             }
-            _text.fontSize = 40;
             _text.color = Color.white;
             _text.alignment = TextAlignmentOptions.Top;
             _text.richText = true;
@@ -261,8 +322,8 @@ namespace Encore.Game
             rt.anchorMin = new Vector2(0f, 1f);
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -Plugin.CfgLyricsTopOffset.Value);
-            rt.sizeDelta = new Vector2(-200f, 160f);
+            rt.sizeDelta = new Vector2(-200f, 400f);
+            ApplyLayout();
         }
     }
 }
