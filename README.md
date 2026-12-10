@@ -71,11 +71,12 @@ To uninstall manually, delete `BepInEx\plugins\Encore`. To remove the loader too
 |---|---|
 | 1 | Refresh the custom song list (rescans folders, no restart needed) |
 | 2 | Turn miss note sounds on or off |
-| 3 | Turn song previews on or off |
-| 4 | Turn the loading progress text on or off |
-| 5 | Turn the "Custom Songs" genre tag on or off |
-| 6 | Turn vocal import on or off |
-| 7 | Turn online score upload blocking on or off |
+| 3 | Always show lyrics (when nobody is playing vocals) |
+| 4 | Turn song previews on or off |
+| 5 | Turn the loading progress text on or off |
+| 6 | Turn the "Custom Songs" genre tag on or off |
+| 7 | Turn vocal import on or off |
+| 8 | Turn online score upload blocking on or off |
 
 The menu uses number keys so the game's own menus underneath don't move while it's open.
 
@@ -88,6 +89,8 @@ Settings are stored in `BepInEx\config\com.encore.stagetour.cfg`. That file is c
 | `SongFolders` | `CustomSongs` | Folders to scan. Separate several with `;`, e.g. `D:\CloneHero\Songs;E:\More Songs`. |
 | `BlockOnlineScoreUpload` | `true` | Never send custom-song performances to Stage Tour's servers. |
 | `MuteMissSounds` | `false` | Silence miss and overstrum sounds in all songs. |
+| `AlwaysShowLyrics` | `false` | Show lyrics at the top of the screen when nobody is playing vocals. |
+| `LyricsTopOffset` | `40` | Pixels from the top of the screen to the lyrics. |
 | `MenuPreview` | `true` | Preview custom songs in the music library. |
 | `ImportVocals` | `true` | Load `PART VOCALS`. |
 | `VocalPitchOffset` | `0` | Shift the vocal pitch line by this many semitones (try `12` or `-12` if a song sits an octave off). |

@@ -61,7 +61,7 @@ IN GAME
 -------
 - Custom songs appear in the music library with the official ones.
 - Filter > Genre > "Custom Songs" shows only custom songs.
-- F8 opens the Encore menu (refresh songs, miss sounds, previews, ...).
+- F8 opens the Encore menu (refresh songs, miss sounds, always show lyrics, previews, ...).
 
 
 UNINSTALL

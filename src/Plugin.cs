@@ -37,6 +37,8 @@ namespace Encore
         internal static ConfigEntry<bool> CfgHideConsole;
         internal static ConfigEntry<bool> CfgFillDifficulties;
         internal static ConfigEntry<bool> CfgDifficultyNotice;
+        internal static ConfigEntry<bool> CfgAlwaysShowLyrics;
+        internal static ConfigEntry<float> CfgLyricsTopOffset;
         internal static ConfigEntry<string> CfgMenuKey;
         internal static ConfigEntry<int> CfgVocalPitchOffset;
         internal const string CustomGenreName = "Custom Songs";
@@ -69,6 +71,10 @@ namespace Encore
                 "Turn off BepInEx's console window after the first launch (it shows setup progress the first time).");
                         CfgMuteMissSounds = Config.Bind("Gameplay", "MuteMissSounds", false,
                 "Silence the miss/overstrum sound effects (all songs).");
+            CfgAlwaysShowLyrics = Config.Bind("Gameplay", "AlwaysShowLyrics", false,
+                "Show the song's lyrics at the top of the screen when nobody is playing vocals (all songs).");
+            CfgLyricsTopOffset = Config.Bind("Gameplay", "LyricsTopOffset", 40f,
+                "Distance in pixels from the top of the screen to the lyrics (raise it if they cover part of the HUD).");
             CfgMenuKey = Config.Bind("General", "MenuKey", "F8",
                 "Key that opens the Encore menu in game.");
                         CfgVocals = Config.Bind("Charts", "ImportVocals", true,

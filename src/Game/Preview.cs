@@ -114,6 +114,7 @@ namespace Encore.Game
             Preview.Tick();
             CoverKeeper.Tick();
             EncoreMenu.Tick();
+            LyricsOverlay.Tick();
         }
     }
 }

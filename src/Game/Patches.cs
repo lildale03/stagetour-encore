@@ -410,8 +410,9 @@ namespace Encore.Game
     [HarmonyPatch(typeof(GameplayManager), nameof(GameplayManager.StartPerformanceServer))]
     internal static class Patch_GameplayManager_StartPerformanceServer
     {
-        private static bool Prefix(ref UniTask __result)
+        private static bool Prefix(GameplayManager __instance, ref UniTask __result)
         {
+            LyricsOverlay.SetManager(__instance);
             if (!State.CustomSongActive || !Plugin.CfgBlockOnline.Value) return true;
             Plugin.Log.LogInfo("Blocked performance upload for a custom song.");
             __result = UniTask.CompletedTask;

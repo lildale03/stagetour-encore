@@ -39,6 +39,7 @@ namespace Encore.Game
             if (Items.Count > 0) return;
             Items.Add(new Item { Label = "Refresh custom song list", Run = StartRefresh });
             Items.Add(Toggle("Miss note sounds", Plugin.CfgMuteMissSounds, invert: true));
+            Items.Add(Toggle("Always show lyrics (when nobody sings)", Plugin.CfgAlwaysShowLyrics));
             Items.Add(Toggle("Song previews in the music library", Plugin.CfgPreview));
             Items.Add(Toggle("Loading progress text", Plugin.CfgOverlay));
             Items.Add(Toggle("\"Custom Songs\" genre tag (applies on refresh)", Plugin.CfgCustomGenre));
