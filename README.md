@@ -127,6 +127,7 @@ run `package.bat`. It creates `release\Encore-<version>.zip` with BepInEx bundle
 
 ## Credits
 
+- Created by lildale03. The concept, features, design decisions and in-game testing are mine; much of the code was written with AI assistance (Claude) under my direction. The full source is here for anyone to review.
 - Bundles [BepInEx](https://github.com/BepInEx/BepInEx) be.793 (LGPL-2.1, unmodified); see THIRD-PARTY-NOTICES.
 - Built with [BepInEx](https://github.com/BepInEx/BepInEx), [Il2CppInterop](https://github.com/BepInEx/Il2CppInterop) and [HarmonyX](https://github.com/BepInEx/HarmonyX).
 - [NVorbis](https://github.com/NVorbis/NVorbis) (MIT) decodes Ogg Vorbis stems.
