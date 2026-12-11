@@ -113,7 +113,7 @@ Settings are stored in `BepInEx\config\com.encore.stagetour.cfg`. That file is c
 
 ## Known limitations
 
-- Harmonies, keys and pro guitar/bass aren't supported. `.sng` packages, `.opus` audio and video backgrounds aren't supported either.
+- Harmonies, keys and pro guitar/bass aren't supported. `.sng` packages and video backgrounds aren't supported either.
 - Custom songs have no online leaderboards.
 - Drummer and singer animations are generated from the chart, so they aren't hand-authored.
 - **Game updates can break Encore.** Stage Tour is a live-service game. After an update, BepInEx regenerates its interop files, and Encore may need a new release.

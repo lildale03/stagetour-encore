@@ -125,9 +125,10 @@ namespace Encore.Game
 
         private static uint MeasureLengthMs(IntPtr core, CustomSong song)
         {
-            uint best = 0;
+            uint best = Premix.LengthMs(song);
             foreach (var file in song.Stems.Values.SelectMany(l => l))
             {
+                if (file.EndsWith(".opus", StringComparison.OrdinalIgnoreCase)) continue;
                 if (Fmod.FMOD_System_CreateSound(core, Fmod.Utf8Z(file), Fmod.MODE_CREATESTREAM | Fmod.MODE_OPENONLY | Fmod.MODE_ACCURATETIME, IntPtr.Zero, out var s) != Fmod.OK)
                     continue;
                 if (Fmod.FMOD_Sound_GetLength(s, out var ms, Fmod.TIMEUNIT_MS) == Fmod.OK) best = Math.Max(best, ms);
@@ -447,6 +448,20 @@ namespace Encore.Game
             if (set.Count == 0 && songId != _songId) _songs.Remove(songId);
         }
 
+        /// Length of the longest decoded stem (FMOD can't measure .opus).
+        public static uint LengthMs(CustomSong song)
+        {
+            lock (_lock)
+            {
+                if (!_songs.TryGetValue(song.Id, out var set)) return 0;
+                uint best = 0;
+                foreach (var b in set.Values)
+                    if (b.Channels > 0 && b.Rate > 0)
+                        best = Math.Max(best, (uint)(b.Bytes / 2UL / (ulong)b.Channels * 1000UL / (ulong)b.Rate));
+                return best;
+            }
+        }
+
         /// Called when FMOD releases a sound made by CreateSound.
         public static void OnSoundReleased(IntPtr sound)
         {
@@ -462,6 +477,20 @@ namespace Encore.Game
         // The game's FMOD build doesn't export Sound::readData, so decode in managed code.
         private static Buffer Decode(List<string> files)
         {
+            if (files.Count == 1 && files[0].EndsWith(".opus", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var data = OpusFile.DecodePcm16(files[0], out int ch, out uint bytes);
+                    return new Buffer { Data = data, Bytes = bytes, Channels = ch, Rate = OpusFile.Rate };
+                }
+                catch (Exception e)
+                {
+                    Plugin.Log.LogWarning($"Decoding {files[0]} failed: {e.Message}");
+                    return null;
+                }
+            }
+
             var decoded = new List<(float[] pcm, int ch, int rate)>();
             foreach (var f in files)
             {
