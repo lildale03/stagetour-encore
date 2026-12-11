@@ -24,11 +24,16 @@ namespace Encore.Game
         public static (float[] pcm, int ch, int rate) Decode(string path)
         {
             var s = Open(path);
-            var output = new float[Math.Max(0, s.Frames) * s.Channels];
+            if (s.Frames * s.Channels > Array.MaxLength) throw TooLong(path, s.Frames);
+            var output = new float[s.Frames * s.Channels];
             long used = 0;
             Run(s, (frame, offset, count) =>
             {
-                if (used + count > output.LongLength) Array.Resize(ref output, (int)Math.Min(int.MaxValue, Math.Max(used + count, output.LongLength * 5 / 4)));
+                if (used + count > output.LongLength)
+                {
+                    if (used + count > Array.MaxLength) throw TooLong(path, (used + count) / s.Channels);
+                    Array.Resize(ref output, (int)Math.Min(Array.MaxLength, Math.Max(used + count, output.LongLength * 5 / 4)));
+                }
                 for (int i = 0; i < count; i++) output[used + i] = frame[offset + i] / 32768f;
                 used += count;
             });
@@ -50,8 +55,7 @@ namespace Encore.Game
             var s = Open(path);
             channels = s.Channels;
             long capacity = Math.Max(MaxFrame, s.Frames) * s.Channels;
-            if (capacity * 2 > uint.MaxValue)
-                throw new NotSupportedException($"{Path.GetFileName(path)} is too long to load ({s.Frames / (double)Rate / 3600:F1} h)");
+            if (capacity * 2 > uint.MaxValue) throw TooLong(path, s.Frames);
 
             IntPtr data = Marshal.AllocHGlobal((IntPtr)(capacity * 2));
             long used = 0;
@@ -62,7 +66,7 @@ namespace Encore.Game
                     if (used + count > capacity)
                     {
                         capacity = Math.Max(used + count, capacity * 5 / 4);
-                        if (capacity * 2 > uint.MaxValue) throw new NotSupportedException($"{Path.GetFileName(path)} is too long to load");
+                        if (capacity * 2 > uint.MaxValue) throw TooLong(path, capacity / s.Channels);
                         data = Marshal.ReAllocHGlobal(data, (IntPtr)(capacity * 2));
                     }
                     Marshal.Copy(frame, offset, (IntPtr)((nint)data + (nint)(used * 2)), count);
@@ -77,6 +81,9 @@ namespace Encore.Game
             bytes = (uint)(TrimPadding(s, used) * 2);
             return data;
         }
+
+        private static NotSupportedException TooLong(string path, long frames) =>
+            new NotSupportedException($"{Path.GetFileName(path)} is too long to load ({frames / (double)Rate / 3600:F1} h)");
 
         private static OpusStream Open(string path)
         {
@@ -93,13 +100,17 @@ namespace Encore.Game
             if (family != 0 || ch < 1 || ch > 2)
                 throw new NotSupportedException($"{ch}-channel Opus (mapping family {family}) isn't supported; re-encode as stereo");
 
+            // Granules may start above zero (RFC 7845 §4), so cap by packet count.
+            long maxFrames = (long)(packets.Count - 2) * MaxFrame;
+            long frames = lastGranule > preSkip ? Math.Min(lastGranule - preSkip, maxFrames) : 0;
+
             return new OpusStream
             {
                 Packets = packets,
                 Channels = ch,
                 PreSkip = preSkip,
                 Gain = (float)Math.Pow(10, gainQ8 / (256.0 * 20.0)),
-                Frames = lastGranule > preSkip ? lastGranule - preSkip : 0,
+                Frames = frames,
             };
         }
 
