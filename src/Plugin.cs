@@ -30,6 +30,7 @@ namespace Encore
         internal static ConfigEntry<string> CfgSongEventPath;
         internal static ConfigEntry<bool> CfgStartPaused;
         internal static ConfigEntry<bool> CfgCustomGenre;
+        internal static ConfigEntry<bool> CfgLoadCustomSongs;
         internal static ConfigEntry<bool> CfgPreview;
         internal static ConfigEntry<bool> CfgOverlay;
         internal static ConfigEntry<bool> CfgVocals;
@@ -53,6 +54,8 @@ namespace Encore
             string gameDir = Paths.GameRootPath;
             CfgSongFolders = Config.Bind("Songs", "SongFolders", Path.Combine(gameDir, "CustomSongs"),
                 "Folders to scan for Clone Hero songs (a folder with notes.mid or notes.chart plus audio). Separate several with ';'.");
+            CfgLoadCustomSongs = Config.Bind("Songs", "LoadCustomSongs", true,
+                "Add custom songs to the music library. Turn off (F8, then 0) to play with only the official songs, e.g. for the campaign.");
             CfgBlockOnline = Config.Bind("Safety", "BlockOnlineScoreUpload", true,
                 "Do not send performances/scores to Stage Tour's servers while a custom song is playing. Strongly recommended.");
             CfgDiagnostics = Config.Bind("Debug", "Diagnostics", false,
@@ -103,7 +106,8 @@ namespace Encore
 
             // Scan on a background thread; the song list loader waits for it.
             var roots = CfgSongFolders.Value.Split(';').Select(s => s.Trim()).Where(s => s.Length > 0);
-            SongLibrary.StartScan(roots, Path.Combine(Paths.CachePath, "encore_songs.tsv"));
+            // With custom songs off, skip the scan; turning them on in game scans then.
+            SongLibrary.StartScan(roots, Path.Combine(Paths.CachePath, "encore_songs.tsv"), scanNow: CfgLoadCustomSongs.Value);
 
             var harmony = new Harmony(Guid);
             foreach (var type in typeof(Plugin).Assembly.GetTypes())

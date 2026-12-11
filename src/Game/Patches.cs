@@ -36,7 +36,36 @@ namespace Encore.Game
     {
         internal static List<SongEntry> Official;
         internal static Il2CppSystem.Collections.Generic.List<SongEntry> Hidden;
-        internal static Il2CppSystem.Collections.Generic.SortedDictionary<string, Il2CppSystem.Collections.Generic.List<string>> Genres;
+        // The game's own genre map, and its contents before any custom genres were added.
+        private static Il2CppSystem.Collections.Generic.SortedDictionary<string, Il2CppSystem.Collections.Generic.List<string>> _genres;
+        private static List<KeyValuePair<string, string[]>> _originalGenres;
+
+        /// Resets the game's genre map to its original genres (in place, to keep its comparer).
+        internal static Il2CppSystem.Collections.Generic.SortedDictionary<string, Il2CppSystem.Collections.Generic.List<string>> ResetGenres()
+        {
+            if (_genres == null) return null;
+            _genres.Clear();
+            foreach (var pair in _originalGenres)
+            {
+                var subGenres = new Il2CppSystem.Collections.Generic.List<string>();
+                foreach (var s in pair.Value) subGenres.Add(s);
+                _genres.Add(pair.Key, subGenres);
+            }
+            return _genres;
+        }
+
+        private static List<KeyValuePair<string, string[]>> SnapshotGenres(
+            Il2CppSystem.Collections.Generic.SortedDictionary<string, Il2CppSystem.Collections.Generic.List<string>> map)
+        {
+            var snapshot = new List<KeyValuePair<string, string[]>>();
+            foreach (var pair in map)
+            {
+                var subGenres = new List<string>();
+                if (pair.Value != null) foreach (var s in pair.Value) subGenres.Add(s);
+                snapshot.Add(new KeyValuePair<string, string[]>(pair.Key, subGenres.ToArray()));
+            }
+            return snapshot;
+        }
 
         private static void Prefix(ref Il2CppReferenceArray<SongEntry> songList,
             Il2CppSystem.Collections.Generic.List<SongEntry> hiddenList,
@@ -45,14 +74,17 @@ namespace Encore.Game
             try
             {
                 SongLibrary.WaitReady();
-                if (songList == null || songList.Length == 0 || SongLibrary.All.Count == 0) { SongLibrary.Phase = SongLibrary.LoadPhase.Done; return; }
+                if (songList == null || songList.Length == 0) { SongLibrary.Phase = SongLibrary.LoadPhase.Done; return; }
                 if (songList.Any(e => e != null && SongLibrary.IsCustomId(e.Id))) return;
                 if (Official == null)
                 {
+                    // Kept even when custom songs are off, so they can be turned on in game.
                     Official = songList.Where(e => e != null).ToList();
                     Hidden = hiddenList;
-                    Genres = genreMap;
+                    _genres = genreMap;
+                    _originalGenres = genreMap == null ? null : SnapshotGenres(genreMap);
                 }
+                if (!Plugin.CfgLoadCustomSongs.Value || SongLibrary.All.Count == 0) { SongLibrary.Phase = SongLibrary.LoadPhase.Done; return; }
                 foreach (var e in songList) if (e != null) Names.Seed(e);
 
                 var first = songList.FirstOrDefault(e => e != null);

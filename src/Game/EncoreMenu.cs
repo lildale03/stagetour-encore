@@ -46,6 +46,12 @@ namespace Encore.Game
             Items.Add(Toggle("\"Custom Songs\" genre tag (applies on refresh)", Plugin.CfgCustomGenre));
             Items.Add(Toggle("Import vocals (applies on next song load)", Plugin.CfgVocals));
             Items.Add(Toggle("Block online score upload for custom songs", Plugin.CfgBlockOnline));
+            Items.Add(new Item
+            {
+                Label = "Custom songs (turn off for the campaign)",
+                Value = () => Plugin.CfgLoadCustomSongs.Value ? "<color=#7CFC00>ON</color>" : "<color=#FF6666>OFF</color>",
+                Run = ToggleCustomSongs,
+            });
         }
 
         private static Item Toggle(string label, ConfigEntry<bool> cfg, bool invert = false) => new Item
@@ -69,11 +75,11 @@ namespace Encore.Game
 
                 if (_open)
                 {
-                    for (int i = 0; i < Items.Count && i < 9; i++)
-                        if (DigitPressed(kb, i + 1)) { Items[i].Run(); Render(); }
+                    for (int i = 0; i < Items.Count && i < 10; i++)
+                        if (DigitPressed(kb, KeyNumber(i))) { Items[i].Run(); Render(); }
                 }
 
-                if (_refreshPending && !SongLibrary.IsBusy) FinishRefresh();
+                if (_refreshPending && !SongLibrary.IsBusy && Patch_SongContainer_SortEntries.Official != null) FinishRefresh();
                 if (_open && _status.Length > 0 && Time.realtimeSinceStartup > _statusUntil) { _status = ""; Render(); }
             }
             catch (Exception e)
@@ -96,10 +102,14 @@ namespace Encore.Game
             }
         }
 
+        // Items are numbered 1-9, then 0 for the tenth.
+        private static int KeyNumber(int index) => (index + 1) % 10;
+
         private static bool DigitPressed(Keyboard kb, int n)
         {
             switch (n)
             {
+                case 0: return kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame;
                 case 1: return kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame;
                 case 2: return kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame;
                 case 3: return kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame;
@@ -125,25 +135,58 @@ namespace Encore.Game
             SetStatus("Scanning song folders...", 999);
         }
 
+        private static void ToggleCustomSongs()
+        {
+            bool on = !Plugin.CfgLoadCustomSongs.Value;
+            // Turning off never needs a scan, so it works during one.
+            if (on && SongLibrary.IsBusy) { SetStatus("A scan is already running..."); return; }
+            Plugin.CfgLoadCustomSongs.Value = on;
+            Preview.Stop("custom songs toggled");
+
+            // Off at launch means nothing was scanned yet.
+            if (on && SongLibrary.All.Count == 0)
+            {
+                SongLibrary.Rescan();
+                _refreshPending = true;
+                SetStatus("Scanning song folders...", 999);
+                return;
+            }
+            if (SongLibrary.IsBusy || Patch_SongContainer_SortEntries.Official == null)
+            {
+                _refreshPending = true;
+                SetStatus(on ? "Custom songs on." : "Custom songs off.");
+                return;
+            }
+            RebuildSongList();
+        }
+
         private static void FinishRefresh()
         {
             _refreshPending = false;
+            RebuildSongList();
+        }
+
+        /// Rebuilds the song list; the list hook adds custom songs unless they're off.
+        private static void RebuildSongList()
+        {
             try
             {
                 var official = Patch_SongContainer_SortEntries.Official;
                 var container = SongContainer.SortEntries(
                     new Il2CppReferenceArray<SongEntry>(official.ToArray()),
                     Patch_SongContainer_SortEntries.Hidden,
-                    Patch_SongContainer_SortEntries.Genres);
+                    Patch_SongContainer_SortEntries.ResetGenres());
                 var mgr = GlobalVariables.Songs;
                 mgr.Cache = container;
-                FakeNodes.EnsureRegistered();
+                if (Plugin.CfgLoadCustomSongs.Value) FakeNodes.EnsureRegistered();
+                else FakeNodes.Unregister();
 
                 var lib = LastLibrary;
                 if (lib != null && !lib.WasCollected && lib.isActiveAndEnabled) lib.RefreshSongList();
 
-                SetStatus($"Song list refreshed: {SongLibrary.All.Count} custom songs.");
-                Plugin.Log.LogInfo($"Song list refreshed in game ({SongLibrary.All.Count} custom songs).");
+                string summary = Plugin.CfgLoadCustomSongs.Value ? $"{SongLibrary.All.Count} custom songs" : "custom songs off";
+                SetStatus($"Song list refreshed: {summary}.");
+                Plugin.Log.LogInfo($"Song list refreshed in game ({summary}).");
             }
             catch (Exception e)
             {
@@ -177,13 +220,14 @@ namespace Encore.Game
             for (int i = 0; i < Items.Count; i++)
             {
                 var it = Items[i];
-                sb.Append($"<color=#FFD54A>[{i + 1}]</color>  {it.Label}");
+                sb.Append($"<color=#FFD54A>[{KeyNumber(i)}]</color>  {it.Label}");
                 if (it.Value != null) sb.Append($"   {it.Value()}");
                 sb.AppendLine();
             }
             sb.AppendLine();
             if (_status.Length > 0) sb.AppendLine($"<color=#9FD8FF>{_status}</color>");
-            sb.Append($"<alpha=#88>{SongLibrary.All.Count} custom songs loaded  ·  press {Plugin.CfgMenuKey.Value} to close<alpha=#FF>");
+            string loaded = Plugin.CfgLoadCustomSongs.Value ? $"{SongLibrary.All.Count} custom songs loaded" : "Custom songs off";
+            sb.Append($"<alpha=#88>{loaded}  ·  press {Plugin.CfgMenuKey.Value} to close<alpha=#FF>");
             _text.text = sb.ToString();
         }
 
@@ -203,7 +247,7 @@ namespace Encore.Game
             var brt = img.rectTransform;
             brt.anchorMin = new Vector2(0.5f, 0.5f);
             brt.anchorMax = new Vector2(0.5f, 0.5f);
-            brt.sizeDelta = new Vector2(900f, 520f);
+            brt.sizeDelta = new Vector2(900f, 560f);
 
             var go = new GameObject("EncoreMenuText");
             go.transform.SetParent(bg.transform, false);
