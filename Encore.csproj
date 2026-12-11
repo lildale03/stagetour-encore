@@ -20,6 +20,10 @@
     <PackageReference Include="NVorbis" Version="0.10.5" />
     <!-- Pure C# PNG/JPEG decoder for album art (this Unity build has no ImageConversion.LoadImage) -->
     <PackageReference Include="StbImageSharp" Version="2.30.15" />
+    <!-- Pure C# Opus decoder for .opus stems (FMOD can't open them) -->
+    <PackageReference Include="Concentus" Version="1.1.7" />
+    <!-- Pure C# MP3 decoder, used when an .mp3 stem is split over several files -->
+    <PackageReference Include="NLayer" Version="1.16.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -35,7 +39,7 @@
 
   <Target Name="CopyToPlugins" AfterTargets="Build">
     <MakeDir Directories="$(GameDir)\BepInEx\plugins\Encore" />
-    <Copy SourceFiles="$(TargetPath);$(OutDir)NVorbis.dll;$(OutDir)StbImageSharp.dll" DestinationFolder="$(GameDir)\BepInEx\plugins\Encore" />
+    <Copy SourceFiles="$(TargetPath);$(OutDir)NVorbis.dll;$(OutDir)StbImageSharp.dll;$(OutDir)Concentus.dll;$(OutDir)NLayer.dll" DestinationFolder="$(GameDir)\BepInEx\plugins\Encore" />
     <Message Importance="high" Text="Installed to $(GameDir)\BepInEx\plugins\Encore" />
   </Target>
 

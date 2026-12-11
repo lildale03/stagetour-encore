@@ -17,3 +17,9 @@ StbImageSharp
 
 Stage Tour is a trademark of RedOctane Games LLC. Encore is not affiliated with
 or endorsed by RedOctane Games.
+
+Concentus
+  https://github.com/lostromb/concentus - BSD 3-Clause License (Opus codec port)
+
+NLayer
+  https://github.com/naudio/NLayer - MIT License

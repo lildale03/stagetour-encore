@@ -160,7 +160,7 @@ namespace Encore.Game
                     props->subsoundIndex = -1;
                     if (session.Song.Stems.TryGetValue(stem, out var files) && files.Count > 0)
                     {
-                        var mixer = files.Count > 1 ? Premix.CreateSound(session.Core, session.Song, stem) : null;
+                        var mixer = Premix.Needs(files) ? Premix.CreateSound(session.Core, session.Song, stem) : null;
                         if (mixer == null)  // single file, or premix unavailable: stream the first file
                             mixer = StemMixer.Open(session.Core, new List<string> { files[0] });
                         if (mixer != null)
@@ -373,6 +373,11 @@ namespace Encore.Game
             public bool Orphaned;   // song no longer current; free when Refs hits 0
         }
 
+        /// FMOD can stream a single .ogg/.mp3/.wav/.flac itself. Split stems have to be
+        /// mixed, and .opus has to be decoded, because FMOD can't open it.
+        public static bool Needs(List<string> files) =>
+            files.Count > 1 || files.Exists(f => f.EndsWith(".opus", StringComparison.OrdinalIgnoreCase));
+
         private static readonly object _lock = new object();
         private static string _songId;
         // Buffers of the current song, plus older ones FMOD may still be playing from.
@@ -404,13 +409,13 @@ namespace Encore.Game
             var buffers = new Dictionary<Stem, Buffer>();
             foreach (var kv in song.Stems)
             {
-                if (kv.Value.Count < 2) continue;
+                if (!Needs(kv.Value)) continue;
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 var buf = Decode(kv.Value);
                 if (buf != null)
                 {
                     buffers[kv.Key] = buf;
-                    Plugin.Log.LogInfo($"Premixed {kv.Value.Count} files for {kv.Key} ({buf.Bytes / 1048576.0:F1} MB, {sw.ElapsedMilliseconds} ms)");
+                    Plugin.Log.LogInfo($"Decoded {kv.Value.Count} file(s) for {kv.Key} ({buf.Bytes / 1048576.0:F1} MB, {sw.ElapsedMilliseconds} ms)");
                 }
             }
 
@@ -464,7 +469,7 @@ namespace Encore.Game
                 {
                     var d = DecodeFile(f);
                     if (d.pcm != null) decoded.Add(d);
-                    else Plugin.Log.LogWarning($"Can't premix {System.IO.Path.GetFileName(f)} (only .ogg and .wav can be mixed)");
+                    else Plugin.Log.LogWarning($"Can't mix {System.IO.Path.GetFileName(f)} (only .ogg, .opus, .mp3 and .wav can be mixed)");
                 }
                 catch (Exception e) { Plugin.Log.LogWarning($"Decoding {f} failed: {e.Message}"); }
             }
@@ -472,11 +477,13 @@ namespace Encore.Game
 
             int rate = decoded[0].rate;
             int outCh = Math.Min(2, decoded.Max(x => x.ch));
+            for (int k = 0; k < decoded.Count; k++)
+                if (decoded[k].rate != rate)
+                    decoded[k] = (Resample(decoded[k].pcm, decoded[k].ch, decoded[k].rate, rate), decoded[k].ch, rate);
             long frames = decoded.Max(x => (long)(x.pcm.Length / x.ch));
             var mix = new float[frames * outCh];
             foreach (var (pcm, ch, r) in decoded)
             {
-                if (r != rate) Plugin.Log.LogWarning($"Stem sample rate {r} differs from {rate}; it will be off-speed");
                 long n = pcm.Length / ch;
                 for (long i = 0; i < n; i++)
                     for (int c = 0; c < outCh; c++)
@@ -506,7 +513,38 @@ namespace Encore.Game
                 return (list.ToArray(), ch, vorbis.SampleRate);
             }
             if (ext == ".wav") return ReadWav(path);
+            if (ext == ".opus") return OpusFile.Decode(path);
+            if (ext == ".mp3")
+            {
+                using var mp3 = new NLayer.MpegFile(path);
+                int ch = mp3.Channels;
+                var list = new List<float>();
+                var buf = new float[ch * 8192];
+                int read;
+                while ((read = mp3.ReadSamples(buf, 0, buf.Length)) > 0)
+                    for (int i = 0; i < read; i++) list.Add(buf[i]);
+                return (list.ToArray(), ch, mp3.SampleRate);
+            }
             return (null, 0, 0);
+        }
+
+        /// Linear resampling, so stems with different sample rates stay in sync.
+        private static float[] Resample(float[] pcm, int ch, int from, int to)
+        {
+            long inFrames = pcm.Length / ch;
+            long outFrames = inFrames * to / from;
+            var o = new float[outFrames * ch];
+            double step = (double)from / to;
+            for (long i = 0; i < outFrames; i++)
+            {
+                double pos = i * step;
+                long a = (long)pos;
+                long b = Math.Min(a + 1, inFrames - 1);
+                float t = (float)(pos - a);
+                for (int c = 0; c < ch; c++)
+                    o[i * ch + c] = pcm[a * ch + c] + (pcm[b * ch + c] - pcm[a * ch + c]) * t;
+            }
+            return o;
         }
 
         private static (float[] pcm, int ch, int rate) ReadWav(string path)

@@ -41,7 +41,7 @@ try {
 
     $plugin = Join-Path $game "BepInEx\plugins\Encore"
     New-Item -ItemType Directory -Force $plugin | Out-Null
-    Copy-Item "$out\Encore.dll", "$out\NVorbis.dll", "$out\StbImageSharp.dll" $plugin
+    Copy-Item "$out\Encore.dll", "$out\NVorbis.dll", "$out\StbImageSharp.dll", "$out\Concentus.dll", "$out\NLayer.dll" $plugin
 
     $songs = Join-Path $game "CustomSongs"
     New-Item -ItemType Directory -Force $songs | Out-Null

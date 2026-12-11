@@ -62,7 +62,7 @@ namespace Encore.Songs
 
         // ---------------------------------------------------------------------------------
 
-        private static readonly string[] AudioExt = { ".ogg", ".mp3", ".wav", ".flac" };
+        private static readonly string[] AudioExt = { ".ogg", ".opus", ".mp3", ".wav", ".flac" };
 
         public static CustomSong TryCreate(string folder)
         {

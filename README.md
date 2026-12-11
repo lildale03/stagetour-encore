@@ -12,7 +12,7 @@ Encore is a [BepInEx 6](https://github.com/BepInEx/BepInEx) plugin that loads **
 ## Features
 
 **Songs**
-- Loads any Clone Hero song folder: `song.ini` plus `notes.mid` or `notes.chart`, with `.ogg`, `.mp3`, `.wav` or `.flac` audio.
+- Loads any Clone Hero song folder: `song.ini` plus `notes.mid` or `notes.chart`, with `.ogg`, `.opus`, `.mp3`, `.wav` or `.flac` audio.
 - Handles large libraries. Charts are read in parallel on a background thread and cached, and a progress counter shows while they load.
 - Normalizes inconsistent genre, artist and album spellings ("Alternative Rock" / "alternative rock") so they don't break the game's sorting.
 - Adds a **Custom Songs** genre, so the Genre filter can show only your custom songs.
@@ -143,6 +143,8 @@ run `package.bat`. It creates `release\Encore-<version>.zip` with BepInEx bundle
 - Built with [BepInEx](https://github.com/BepInEx/BepInEx), [Il2CppInterop](https://github.com/BepInEx/Il2CppInterop) and [HarmonyX](https://github.com/BepInEx/HarmonyX).
 - [NVorbis](https://github.com/NVorbis/NVorbis) (MIT) decodes Ogg Vorbis stems.
 - [StbImageSharp](https://github.com/StbSharp/StbImageSharp) (public domain) decodes album art.
+- [Concentus](https://github.com/lostromb/concentus) (BSD) decodes Opus stems.
+- [NLayer](https://github.com/naudio/NLayer) (MIT) decodes MP3 stems that need mixing.
 - Encore follows the chart formats documented by the Clone Hero, YARG and Moonscraper communities.
 
 ## License

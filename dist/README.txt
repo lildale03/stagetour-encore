@@ -51,7 +51,7 @@ The same slow launch happens once after every Stage Tour update.
 ADDING SONGS
 ------------
 Copy Clone Hero song folders into STAGE TOUR\CustomSongs. Each song folder needs
-notes.mid or notes.chart, song.ini, and its audio (.ogg/.mp3/.wav/.flac).
+notes.mid or notes.chart, song.ini, and its audio (.ogg/.opus/.mp3/.wav/.flac).
 Sub-folders are fine. To use an existing Clone Hero library instead, edit
 BepInEx\config\com.encore.stagetour.cfg and set SongFolders to its path.
 In game, press F8 then 1 to refresh the song list after adding songs.
