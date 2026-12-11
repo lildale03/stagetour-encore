@@ -22,6 +22,7 @@ namespace Encore.Songs
 
         // Replaced wholesale on rescan, so readers never see a half-built library.
         private static volatile Dictionary<string, CustomSong> _byId = new Dictionary<string, CustomSong>();
+        private static volatile Dictionary<string, CustomSong> _byLegacyId = new Dictionary<string, CustomSong>();
         private static Task _task;
         private static List<string> _roots;
         private static string _cachePath;
@@ -32,7 +33,9 @@ namespace Encore.Songs
 
         public static bool IsCustomId(string id) => id != null && id.StartsWith(CustomSong.IdPrefix, StringComparison.Ordinal);
 
-        public static CustomSong Get(string id) => id != null && _byId.TryGetValue(id, out var s) ? s : null;
+        /// Also resolves old path-based ids, which saved setlists and stats still use.
+        public static CustomSong Get(string id) =>
+            id == null ? null : _byId.TryGetValue(id, out var s) || _byLegacyId.TryGetValue(id, out s) ? s : null;
 
         public static void StartScan(IEnumerable<string> roots, string cachePath)
         {
@@ -98,6 +101,8 @@ namespace Encore.Songs
                         }
                         finally { song.UnloadChart(); }
                     }
+                    song.Meta.ContentId ??= CustomSong.ContentId(song.ChartPath);
+                    song.Id = song.Meta.ContentId;
                 }
                 catch (Exception e) { Plugin.Log.LogWarning($"Skipping {song.Folder}: {e.Message}"); }
                 Interlocked.Increment(ref Done);
@@ -105,14 +110,22 @@ namespace Encore.Songs
 
             int ok = 0;
             var byId = new Dictionary<string, CustomSong>();
+            var byLegacyId = new Dictionary<string, CustomSong>();
             foreach (var s in found)
             {
-                if (s.Meta == null || s.Meta.Failed) continue;
+                if (s.Meta == null || s.Meta.Failed || s.Id == null) continue;
                 if ((s.Meta.GuitarDiffs | s.Meta.BassDiffs | s.Meta.DrumDiffs) == 0 && !s.Meta.HasVocals) continue; // nothing playable
-                if (byId.ContainsKey(s.Id)) continue;
+                if (byId.TryGetValue(s.Id, out var first))
+                {
+                    Plugin.Log.LogInfo($"Same chart in two folders, using the first: {first.Folder} | {s.Folder}");
+                    byLegacyId[s.LegacyId] = first;
+                    continue;
+                }
                 byId[s.Id] = s;
+                byLegacyId[s.LegacyId] = s;
                 ok++;
             }
+            _byLegacyId = byLegacyId;
             _byId = byId;
             SongMeta.SaveCache(cachePath, found);
             Plugin.Log.LogInfo($"{ok} playable custom song(s) ready ({parsed} chart(s) parsed, {found.Count - parsed} from cache) in {sw.ElapsedMilliseconds} ms.");

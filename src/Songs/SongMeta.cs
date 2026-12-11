@@ -17,6 +17,7 @@ namespace Encore.Songs
         public byte ChartedGuitar, ChartedBass, ChartedDrums;
         public double Bpm;
         public bool Failed;
+        public string ContentId; // CustomSong.ContentId, cached so charts aren't re-hashed every launch
 
         public static SongMeta FromChart(SongChart c)
         {
@@ -68,6 +69,7 @@ namespace Encore.Songs
                         Failed = p[7] == "1",
                         HasVocals = p[8] == "1",
                         ChartedGuitar = byte.Parse(p[9]), ChartedBass = byte.Parse(p[10]), ChartedDrums = byte.Parse(p[11]),
+                        ContentId = p.Length > 12 && p[12].Length > 0 ? p[12] : null, // older caches: hashed on load
                     };
                     d[p[0]] = (p[1], m);
                 }
@@ -84,7 +86,8 @@ namespace Encore.Songs
                 var lines = songs.Where(s => s.Meta != null).Select(s => string.Join("\t",
                     s.ChartPath, Stamp(s), s.Meta.GuitarDiffs, s.Meta.BassDiffs, s.Meta.DrumDiffs,
                     s.Meta.DrumsLegacy ? "1" : "0", s.Meta.Bpm.ToString(CultureInfo.InvariantCulture), s.Meta.Failed ? "1" : "0",
-                    s.Meta.HasVocals ? "1" : "0", s.Meta.ChartedGuitar, s.Meta.ChartedBass, s.Meta.ChartedDrums));
+                    s.Meta.HasVocals ? "1" : "0", s.Meta.ChartedGuitar, s.Meta.ChartedBass, s.Meta.ChartedDrums,
+                    s.Meta.ContentId ?? ""));
                 File.WriteAllLines(path, lines);
             }
             catch (Exception e) { Plugin.Log.LogWarning($"Could not save song cache: {e.Message}"); }

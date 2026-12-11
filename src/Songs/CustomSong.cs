@@ -15,7 +15,8 @@ namespace Encore.Songs
     {
         public const string IdPrefix = "encore_";
 
-        public string Id;              // unique, stable id used as the game's song id
+        public string Id;              // the game's song id, from ContentId (set by SongLibrary)
+        public string LegacyId;        // the old path-based id, still in saves (setlists, stats)
         public string Folder;
         public string ChartPath;
         public bool IsMidi;
@@ -77,8 +78,8 @@ namespace Encore.Songs
                 ChartPath = isMidi ? mid : chart,
                 IsMidi = isMidi,
                 Ini = SongIni.Load(Path.Combine(folder, "song.ini")),
+                LegacyId = IdPrefix + ShortHash(Encoding.UTF8.GetBytes(Path.GetFullPath(folder).ToLowerInvariant())),
             };
-            song.Id = IdPrefix + StableHash(Path.GetFullPath(folder).ToLowerInvariant());
 
             foreach (var file in Directory.EnumerateFiles(folder))
             {
@@ -124,11 +125,14 @@ namespace Encore.Songs
             return null; // preview.ogg etc.
         }
 
-        private static string StableHash(string s)
+        /// The song's id, from its chart file: the same chart gets the same id on every PC,
+        /// so players in a multiplayer room agree on the song.
+        public static string ContentId(string chartPath) => IdPrefix + ShortHash(File.ReadAllBytes(chartPath));
+
+        private static string ShortHash(byte[] data)
         {
             using var sha = SHA1.Create();
-            var h = sha.ComputeHash(Encoding.UTF8.GetBytes(s));
-            return string.Concat(h.Take(8).Select(b => b.ToString("x2")));
+            return string.Concat(sha.ComputeHash(data).Take(8).Select(b => b.ToString("x2")));
         }
     }
 }
