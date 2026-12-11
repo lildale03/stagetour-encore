@@ -78,8 +78,19 @@ To uninstall manually, delete `BepInEx\plugins\Encore`. To remove the loader too
 | 7 | Turn the "Custom Songs" genre tag on or off |
 | 8 | Turn vocal import on or off |
 | 9 | Turn online score upload blocking on or off |
+| 0 | Turn custom songs on or off (see below) |
 
 The menu uses number keys so the game's own menus underneath don't move while it's open.
+
+### Playing the campaign without custom songs
+Press **F8**, then **0** to turn custom songs off. The music library goes back to only the
+official songs straight away, and the setting is remembered: with it off, Encore doesn't even
+scan your song folders at startup. Press **0** again to bring them back.
+
+Encore's other patches stay loaded but leave official songs alone, apart from the settings you
+turn on yourself (such as muting miss sounds). For a completely unmodded game, open
+`doorstop_config.ini` in the game folder and set `enabled = false`; BepInEx and Encore then
+don't load at all on the next launch. Set it back to `true` to play with Encore again.
 
 ## Configuration
 
@@ -88,6 +99,7 @@ Settings are stored in `BepInEx\config\com.encore.stagetour.cfg`. That file is c
 | Setting | Default | What it does |
 |---|---|---|
 | `SongFolders` | `CustomSongs` | Folders to scan. Separate several with `;`, e.g. `D:\CloneHero\Songs;E:\More Songs`. |
+| `LoadCustomSongs` | `true` | Add custom songs to the music library. Turn off (F8, 0) to play with only the official songs. |
 | `BlockOnlineScoreUpload` | `true` | Never send custom-song performances to Stage Tour's servers. |
 | `MuteMissSounds` | `false` | Silence miss and overstrum sounds in all songs. |
 | `AlwaysShowLyrics` | `false` | Show lyrics at the top of the screen when nobody is playing vocals. |

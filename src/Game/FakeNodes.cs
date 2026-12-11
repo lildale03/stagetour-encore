@@ -55,6 +55,21 @@ namespace Encore.Game
             }
         }
 
+        /// Removes the custom nodes while custom songs are off. Lookups by id still work.
+        public static void Unregister()
+        {
+            try
+            {
+                var dict = GlobalVariables.Songs?._songNodes;
+                if (dict == null) return;
+                foreach (var id in ById.Keys) dict.Remove(id);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Could not unregister custom song nodes: {e.Message}");
+            }
+        }
+
         private static IntPtr _upload;      // Texture2D method used to upload pixels
         private static string _uploadKind;
         private static bool _uploadSearched;

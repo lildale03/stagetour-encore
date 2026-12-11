@@ -34,11 +34,11 @@ namespace Encore.Songs
 
         public static CustomSong Get(string id) => id != null && _byId.TryGetValue(id, out var s) ? s : null;
 
-        public static void StartScan(IEnumerable<string> roots, string cachePath)
+        public static void StartScan(IEnumerable<string> roots, string cachePath, bool scanNow = true)
         {
             _roots = roots.ToList();
             _cachePath = cachePath;
-            Rescan();
+            if (scanNow) Rescan();
         }
 
         /// Scans again in the background (used by the in-game Refresh action).

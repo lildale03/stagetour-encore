@@ -13,6 +13,7 @@ namespace Encore.Game
         private static TextMeshProUGUI _text;
         private static bool _failed;
         private static float _hideAt = -1;
+        private static bool _offNoticeShown;
 
         public static void Tick()
         {
@@ -23,21 +24,29 @@ namespace Encore.Game
                 if (phase == SongLibrary.LoadPhase.Idle) return;
                 if (phase == SongLibrary.LoadPhase.Done)
                 {
+                    // Off at launch there's no scan to report, so say why no songs appear.
+                    bool off = !Plugin.CfgLoadCustomSongs.Value;
+                    if (_root == null && off && !_offNoticeShown) Create();
                     if (_root == null) return;
                     if (_hideAt < 0)
                     {
-                        _hideAt = Time.realtimeSinceStartup + 3f;
-                        _text.text = $"Encore: {SongLibrary.All.Count} custom songs added";
+                        _offNoticeShown = true;
+                        _hideAt = Time.realtimeSinceStartup + (off ? 6f : 3f);
+                        _text.text = off
+                            ? $"Encore: custom songs off ({Plugin.CfgMenuKey.Value}, then 0 to turn on)"
+                            : $"Encore: {SongLibrary.All.Count} custom songs added";
                     }
                     else if (Time.realtimeSinceStartup >= _hideAt)
                     {
                         UnityEngine.Object.Destroy(_root);
                         _root = null;
                         _text = null;
+                        _hideAt = -1;
                     }
                     return;
                 }
 
+                _hideAt = -1;
                 if (_root == null) Create();
                 int done = SongLibrary.Done, total = SongLibrary.Total;
                 _text.text = phase switch
