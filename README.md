@@ -38,16 +38,22 @@ Encore is a [BepInEx 6](https://github.com/BepInEx/BepInEx) plugin that loads **
 Download `Encore-<version>.zip` from [Releases](../../releases) and extract the **whole** zip.
 BepInEx (the mod loader) is included, so players don't need to install anything else.
 
+Encore works with both the **Steam** and **Microsoft Store (Xbox app)** versions.
+
 ### Option A: automatic
 Close Stage Tour, then double-click **`Install Encore.bat`**. It finds Stage Tour through Steam
-(or asks for the folder), copies the files and creates `CustomSongs`. The script is plain
-PowerShell in `scripts\`, so you can read it first.
+or the Xbox app (or asks for the folder), copies the files and creates `CustomSongs`. The script
+is plain PowerShell in `scripts\`, so you can read it first.
 
 ### Option B: manual (no scripts)
-1. Open the Stage Tour folder: Steam → right-click Stage Tour → Manage → Browse local files.
+1. Open the Stage Tour folder:
+   - Steam: right-click Stage Tour → Manage → Browse local files.
+   - Microsoft Store: Xbox app → Stage Tour → **⋯** → Manage → Files → Browse. This is the
+     install's **`Content`** folder, usually `C:\XboxGames\Stage Tour\Content`.
 2. Copy **everything inside the zip's `game` folder** into it, replacing files if Windows asks.
 3. You should now have `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `dotnet\`,
-   `BepInEx\` and `CustomSongs\` next to `StageTour.exe`.
+   `BepInEx\` and `CustomSongs\` next to the game's exe (`StageTour.exe` on Steam,
+   `ProjectRebirth.exe` on the Microsoft Store).
 
 ### First launch
 **The first launch takes 2–5 minutes and needs internet.** BepInEx downloads Unity support
@@ -131,6 +137,9 @@ You need the .NET 6+ SDK. You also need a Stage Tour install where BepInEx has a
 ```
 dotnet build -c Release -p:GameDir="C:\Path\To\STAGE TOUR"
 ```
+
+For the Microsoft Store version, point `GameDir` at the `Content` folder, e.g.
+`-p:GameDir="C:\XboxGames\Stage Tour\Content"`.
 
 The build copies the plugin into `BepInEx\plugins\Encore`. To make a release, put the official
 `BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793+dbc82f0.zip` in the project folder or Downloads, then
