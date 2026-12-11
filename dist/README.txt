@@ -12,7 +12,8 @@ OPTION A - AUTOMATIC INSTALL (recommended)
 1. Extract this whole zip somewhere (e.g. your Downloads folder).
 2. Close Stage Tour.
 3. Double-click "Install Encore.bat".
-   It finds Stage Tour through Steam, asks you to confirm, and copies the files.
+   It finds Stage Tour through Steam or the Xbox app (Microsoft Store),
+   asks you to confirm, and copies the files.
    (Windows may warn about running a downloaded file; choose "More info" > "Run anyway".
    The script is plain text in the "scripts" folder if you want to read it first.)
 4. Put song folders in Stage Tour's "CustomSongs" folder.
@@ -24,13 +25,16 @@ OPTION B - MANUAL INSTALL (no scripts)
 1. Extract this whole zip somewhere.
 2. Close Stage Tour.
 3. Open the Stage Tour folder:
-   Steam > right-click Stage Tour > Manage > Browse local files.
-   You should see StageTour.exe in it.
+   Steam: right-click Stage Tour > Manage > Browse local files.
+          You should see StageTour.exe in it.
+   Microsoft Store: Xbox app > Stage Tour > ... > Manage > Files > Browse.
+          This is the "Content" folder, usually C:\XboxGames\Stage Tour\Content.
+          You should see ProjectRebirth.exe in it.
 4. Open the "game" folder from this zip. Select EVERYTHING inside it
    (Ctrl+A) and copy it into the Stage Tour folder. If Windows asks,
    choose "Replace the files in the destination".
 5. When you're done, the Stage Tour folder should contain:
-       StageTour.exe            (already there)
+       StageTour.exe            (already there; ProjectRebirth.exe on Microsoft Store)
        winhttp.dll              (new)
        doorstop_config.ini      (new)
        .doorstop_version        (new)
@@ -72,7 +76,8 @@ Manual:    delete STAGE TOUR\BepInEx\plugins\Encore.
            doorstop_config.ini, .doorstop_version, the dotnet folder and the
            BepInEx folder. Your CustomSongs folder is never deleted for you.
 If anything seems off afterwards, use Steam > Stage Tour > Properties >
-Installed Files > Verify integrity of game files.
+Installed Files > Verify integrity of game files. On the Microsoft Store
+version, use Xbox app > Stage Tour > ... > Manage > Files > Verify and repair.
 
 
 GOOD TO KNOW
