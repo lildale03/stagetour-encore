@@ -66,7 +66,7 @@ namespace Encore.Charts
                         ParseDrums(tr, chart.Drums, ini, spNote);
                         break;
                     case "PART VOCALS":
-                        ParseVocals(tr, chart.Vocals, spNote);
+                        ParseVocals(tr, chart.Vocals, spNote, chart.Resolution);
                         break;
                 }
                 foreach (var e in tr.Events) chart.LastTick = Math.Max(chart.LastTick, e.Tick);
@@ -147,7 +147,7 @@ namespace Encore.Charts
                 track.Difficulties[d].AddRange(builders[d].Build(hopo, sustainCutoff));
         }
 
-        private static void ParseVocals(MidiFile.Track tr, VocalTrack track, int spNote)
+        private static void ParseVocals(MidiFile.Track tr, VocalTrack track, int spNote, long resolution)
         {
             // Lyrics are text events placed on the same tick as the note they belong to.
             var lyrics = new Dictionary<long, string>();
@@ -172,18 +172,7 @@ namespace Encore.Charts
                 else if (note == 97) track.PercussionSoundOnly.Add(start);
             }
             track.Notes.Sort((x, y) => x.Tick.CompareTo(y.Tick));
-
-            // Merge overlapping 105/106 phrase markers into one list.
-            track.Phrases.Sort((x, y) => x.StartTick.CompareTo(y.StartTick));
-            for (int i = track.Phrases.Count - 1; i > 0; i--)
-            {
-                var a = track.Phrases[i - 1]; var b = track.Phrases[i];
-                if (b.StartTick < a.EndTick)
-                {
-                    track.Phrases[i - 1] = new TimedSpan(a.StartTick, Math.Max(a.EndTick, b.EndTick));
-                    track.Phrases.RemoveAt(i);
-                }
-            }
+            VocalCleanup.Apply(track, resolution);
         }
 
         private static void ParseDrums(MidiFile.Track tr, DrumTrack track, SongIni ini, int spNote)

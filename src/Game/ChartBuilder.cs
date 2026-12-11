@@ -343,6 +343,9 @@ namespace Encore.Game
                 long start = us(n.Tick), end = us(n.EndTick);
                 if (n.Slide && prev != null && points.Count > 0 && n.Tick - prev.EndTick <= src.SlideGapTicks)
                     points.RemoveAt(points.Count - 1); // drop previous Off: glide into this note
+                // The spline must move forward in time, or the game loses its place in it.
+                if (points.Count > 0 && start <= points[^1].us) start = points[^1].us + 1;
+                if (end <= start) end = start + 1;
                 points.Add((start, SplineRaw(pitch, RebirthCommon.Parsing.Vocals.VocalState.On)));
                 points.Add((end, SplineRaw(pitch, RebirthCommon.Parsing.Vocals.VocalState.Off)));
                 last = Math.Max(last, end);

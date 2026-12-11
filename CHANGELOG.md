@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.1 (beta)
+- Vocals: the pitch line and lyrics could drift out of time on charts with overlapping notes or phrase markers. Overlaps are now cleaned up, and charts without phrase markers get phrases generated from the pauses.
 - `.opus` audio now works. Songs that only had .opus stems didn't show up at all before.
 - Drums (and vocals) split over several .mp3 files now play; before, only .ogg and .wav could be combined. Split stems with different sample rates also stay in sync now.
 - New option **Always show lyrics** (F8 menu, or `AlwaysShowLyrics`): shows the song's lyrics at the top of the screen when nobody is playing vocals. Works for official and custom songs. Move and resize them in game with F8, then 4.
