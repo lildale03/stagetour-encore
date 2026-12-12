@@ -30,6 +30,11 @@ Encore is a [BepInEx 6](https://github.com/BepInEx/BepInEx) plugin that loads **
 - Songs preview when highlighted in the music library.
 
 **In game**
+- Customs can be turned off for Tour mode in the F8 menu 
+- Album art, now properly displays in Tour Mode
+- Song preview Now works in Tour Mode
+- Note count now shows properly in Tour Mode
+- Challenges work properly with customs in Tour Mode
 - Album art, real song length and BPM show on the song info panel.
 - Press **F8** to open the Encore menu, where you can refresh the song list, toggle miss sounds, previews and more.
 

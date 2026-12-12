@@ -23,6 +23,7 @@ namespace Encore.Game
     {
         /// True while the song being loaded/played is a custom one.
         public static volatile bool CustomSongActive;
+        public static int CustomCampaignTrackTotalNotes;
         public static bool Injected;
         public static int LoggedUnlock;
     }
@@ -206,6 +207,348 @@ namespace Encore.Game
     internal static class Patch_MusicLibrary_LoadAlbumCover
     {
         private static bool Prefix(SongEntry entry) => entry == null || !SongLibrary.IsCustomId(entry.Id);
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItem),
+        "LoadAlbumCover")]
+    internal static class Patch_TourSongSelection_LoadAlbumCover
+    {
+        private static bool Prefix(
+            RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItem __instance,
+            SongEntry entry)
+        {
+            if (entry == null || !SongLibrary.IsCustomId(entry.Id)) return true;
+            var song = SongLibrary.Get(entry.Id);
+            if (song == null) return true;
+            try
+            {
+                var art = FakeNodes.AlbumArt(song);
+                if (art == null) return true;
+                __instance._view?.UpdateAlbumCover(art);
+                __instance._selectedView?.UpdateAlbumCover(art);
+                Plugin.Log.LogDebug($"Applied Tour selection album art for \"{song.Name}\"");
+                return false;
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Tour selection album art: {e}");
+                return true;
+            }
+        }
+    }
+
+    internal static class TourCustomFilter
+    {
+        public static void RemoveCustomSongs(
+            Il2CppSystem.Collections.Generic.List<SongEntry> offered)
+        {
+            if (!Plugin.CfgExcludeCustomsFromTour.Value || offered == null) return;
+            for (int i = offered.Count - 1; i >= 0; i--)
+            {
+                var entry = offered[i];
+                if (entry != null && SongLibrary.IsCustomId(entry.Id))
+                    offered.RemoveAt(i);
+            }
+        }
+
+        public static void RemoveCustomCandidates(
+            Il2CppSystem.Collections.Generic.List<Il2CppSystem.ValueTuple<SongEntry, float>> candidates)
+        {
+            if (!Plugin.CfgExcludeCustomsFromTour.Value || candidates == null) return;
+            for (int i = candidates.Count - 1; i >= 0; i--)
+            {
+                var candidate = candidates[i];
+                var entry = candidate.Item1;
+                if (entry != null && SongLibrary.IsCustomId(entry.Id))
+                    candidates.RemoveAt(i);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionSubMenu),
+        "GetCandidates")]
+    internal static class Patch_Tour_GetCandidates
+    {
+        private static void Postfix(
+            ref Il2CppSystem.Collections.Generic.List<Il2CppSystem.ValueTuple<SongEntry, float>> __result)
+        {
+            TourCustomFilter.RemoveCustomCandidates(__result);
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionSubMenu),
+        "AddClosestSongs")]
+    internal static class Patch_Tour_AddClosestSongs
+    {
+        private static void Postfix(
+            Il2CppSystem.Collections.Generic.List<SongEntry> songs)
+        {
+            TourCustomFilter.RemoveCustomSongs(songs);
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionSubMenu),
+        "AddRandomUnratedSongs")]
+    internal static class Patch_Tour_AddRandomUnratedSongs
+    {
+        private static void Postfix(
+            Il2CppSystem.Collections.Generic.List<SongEntry> songs)
+        {
+            TourCustomFilter.RemoveCustomSongs(songs);
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionSubMenu),
+        "Initialize")]
+    internal static class Patch_TourSelection_Initialize
+    {
+        private static void Postfix(
+            RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionSubMenu __instance)
+        {
+            if (__instance == null) return;
+            TourCustomFilter.RemoveCustomSongs(__instance._offeredSongs);
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionSubMenu),
+        "ShowSongsList")]
+    internal static class Patch_TourSelection_ShowSongsList
+    {
+        private static void Postfix(
+            RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionSubMenu __instance)
+        {
+            if (__instance == null) return;
+            TourCustomFilter.RemoveCustomSongs(__instance._offeredSongs);
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItem),
+        "Initialize")]
+    internal static class Patch_TourSongSelection_Initialize
+    {
+        private static readonly Dictionary<IntPtr, SongEntry> Entries =
+            new Dictionary<IntPtr, SongEntry>();
+
+        internal static bool TryGetEntry(IntPtr ptr, out SongEntry entry)
+            => Entries.TryGetValue(ptr, out entry);
+
+        private static void Postfix(
+            RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItem __instance,
+            SongEntry entry)
+        {
+            if (__instance == null) return;
+            if (entry == null)
+            {
+                Entries.Remove(__instance.Pointer);
+                return;
+            }
+            Entries[__instance.Pointer] = entry;
+            if (!SongLibrary.IsCustomId(entry.Id)) return;
+            var song = SongLibrary.Get(entry.Id);
+            if (song == null) return;
+            try
+            {
+                var art = FakeNodes.AlbumArt(song);
+                if (art != null)
+                {
+                    __instance._view?.UpdateAlbumCover(art);
+                    __instance._selectedView?.UpdateAlbumCover(art);
+                }
+
+                var src = song.LoadChart();
+                int guitar = src.Guitar.Difficulties[3].Count;
+                int bass = src.Bass.Difficulties[3].Count;
+                int drums = src.Drums.Difficulties[3].Count;
+                int vocals = src.Vocals.Notes.Count;
+
+                ApplyNoteCounts(__instance._view, guitar, bass, drums, vocals);
+                ApplyNoteCounts(__instance._selectedView, guitar, bass, drums, vocals);
+                Plugin.Log.LogDebug($"Applied Tour selection chart counts for \"{song.Name}\": guitar={guitar}, bass={bass}, drums={drums}, vocals={vocals}");
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Tour selection Initialize: {e}");
+            }
+        }
+
+        private static void ApplyNoteCounts(
+            RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItemView view,
+            int guitar, int bass, int drums, int vocals)
+        {
+            if (view == null || view._notesValues == null) return;
+
+            var tracks = new List<(string name, int count)>();
+            if (guitar > 0) tracks.Add(("Lead Guitar", guitar));
+            if (bass > 0) tracks.Add(("Bass / Groove", bass));
+            if (drums > 0) tracks.Add(("Drums", drums));
+            if (vocals > 0) tracks.Add(("Vocals", vocals));
+
+            int limit = view._notesValues.Length;
+            if (view._notesTitles != null && view._notesTitles.Length < limit)
+                limit = view._notesTitles.Length;
+
+            for (int i = 0; i < limit; i++)
+            {
+                if (i < tracks.Count)
+                {
+                    if (view._notesTitles != null) view._notesTitles[i].text = tracks[i].name;
+                    view._notesValues[i].text = tracks[i].count.ToString();
+                }
+                else
+                {
+                    if (view._notesTitles != null) view._notesTitles[i].gameObject.SetActive(false);
+                    view._notesValues[i].gameObject.SetActive(false);
+                }
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItemView),
+        "Initialize")]
+    internal static class Patch_TourSongSelectionItemView_Initialize
+    {
+        private static readonly Dictionary<IntPtr, SongEntry> Entries =
+            new Dictionary<IntPtr, SongEntry>();
+
+        private static void Postfix(
+            RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItemView __instance,
+            SongEntry entry)
+        {
+            if (__instance == null) return;
+            if (entry == null)
+            {
+                Entries.Remove(__instance.Pointer);
+                return;
+            }
+            Entries[__instance.Pointer] = entry;
+        }
+
+        internal static bool TryGetEntry(IntPtr ptr, out SongEntry entry)
+            => Entries.TryGetValue(ptr, out entry);
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItemView),
+        "UpdateNotesCount")]
+    internal static class Patch_TourSongSelectionItemView_UpdateNotesCount
+    {
+        private static void Postfix(
+            RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItemView __instance,
+            Chart chart)
+        {
+            if (__instance == null || chart == null) return;
+            if (!Patch_TourSongSelectionItemView_Initialize.TryGetEntry(__instance.Pointer, out var entry) ||
+                entry == null || !SongLibrary.IsCustomId(entry.Id)) return;
+
+            var song = SongLibrary.Get(entry.Id);
+            if (song == null) return;
+            try
+            {
+                var src = song.LoadChart();
+                int count = 0;
+                foreach (var d in src.Guitar.Difficulties) count = Math.Max(count, d.Count);
+                foreach (var d in src.Bass.Difficulties) count = Math.Max(count, d.Count);
+                foreach (var d in src.Drums.Difficulties) count = Math.Max(count, d.Count);
+                count = Math.Max(count, src.Vocals.Notes.Count);
+                if (count <= 0 || __instance._notesValues == null) return;
+
+                for (int i = 0; i < __instance._notesValues.Length; i++)
+                    __instance._notesValues[i].text = count.ToString();
+                Plugin.Log.LogDebug($"Applied Tour custom chart note count={count} for \"{song.Name}\"");
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Tour custom chart note count: {e.Message}");
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItem),
+        "SetSelected")]
+    internal static class Patch_TourSongSelection_SetSelected
+    {
+        private static IntPtr _selectedItem;
+
+        private static void Postfix(
+            RebirthClient.Campaign.TourTimeline.SongSelection.SongSelectionItem __instance,
+            bool isSelected)
+        {
+            if (__instance == null) return;
+            IntPtr ptr = __instance.Pointer;
+
+            if (isSelected)
+            {
+                _selectedItem = ptr;
+                if (!Patch_TourSongSelection_Initialize.TryGetEntry(ptr, out var entry) || entry == null) return;
+                if (!SongLibrary.IsCustomId(entry.Id))
+                {
+                    Preview.Stop("Tour selected an official song");
+                    return;
+                }
+
+                var song = SongLibrary.Get(entry.Id);
+                if (song != null && Plugin.CfgPreview.Value)
+                    Preview.Request(song, PreviewContext.DEFAULT_PREVIEW_DELAY);
+                else
+                    Preview.Stop("Tour preview disabled");
+            }
+            else if (_selectedItem == ptr)
+            {
+                _selectedItem = IntPtr.Zero;
+                Preview.Stop("Tour selection changed");
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongInfo.NextTrackView),
+        "LoadAlbumCover")]
+    internal static class Patch_TourNextTrack_LoadAlbumCover
+    {
+        private static bool Prefix(
+            RebirthClient.Campaign.TourTimeline.SongInfo.NextTrackView __instance,
+            SongEntry entry)
+        {
+            if (entry == null || !SongLibrary.IsCustomId(entry.Id)) return true;
+            var song = SongLibrary.Get(entry.Id);
+            if (song == null) return true;
+            try
+            {
+                var art = FakeNodes.AlbumArt(song);
+                if (art == null) return true;
+                if (__instance._albumCover != null) __instance._albumCover.texture = art;
+                Plugin.Log.LogDebug($"Applied Tour next-track album art for \"{song.Name}\"");
+                return false;
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Tour next-track album art: {e}");
+                return true;
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Campaign.TourTimeline.SongInfo.NextTrackView),
+        "Initialize")]
+    internal static class Patch_TourNextTrack_Initialize
+    {
+        private static void Postfix(
+            RebirthClient.Campaign.TourTimeline.SongInfo.NextTrackView __instance,
+            SongEntry entry)
+        {
+            if (entry == null || !SongLibrary.IsCustomId(entry.Id)) return;
+            var song = SongLibrary.Get(entry.Id);
+            if (song == null) return;
+            try
+            {
+                var art = FakeNodes.AlbumArt(song);
+                if (art == null) return;
+                if (__instance._albumCover != null) __instance._albumCover.texture = art;
+                Plugin.Log.LogDebug($"Applied Tour next-track Initialize album art for \"{song.Name}\"");
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Tour next-track Initialize album art: {e}");
+            }
+        }
     }
 
     // After the game fills in the info panel, adjust it for custom songs: album art,
@@ -399,10 +742,185 @@ namespace Encore.Game
 
     // ---------------------------------------------------------------- gameplay
 
+    [HarmonyPatch(typeof(RebirthClient.Common.Campaign.Definitions.ActorFactory),
+        "CreatePopulatedCrowdDesire")]
+    internal static class Patch_ActorFactory_CreatePopulatedCrowdDesire
+    {
+        private static void Prefix(
+            RebirthCommon.Engine.CampaignTrackData data)
+        {
+            if (!State.CustomSongActive || State.CustomCampaignTrackTotalNotes <= 0 || data == null) return;
+            try
+            {
+                Raw.CallVoidInt(data.Pointer, "set_TotalNotes", State.CustomCampaignTrackTotalNotes);
+                Raw.CallVoidInt(data.Pointer, "set_TotalChords", State.CustomCampaignTrackTotalNotes);
+                Raw.CallVoidInt(data.Pointer, "set_StrumNoteCount", State.CustomCampaignTrackTotalNotes);
+                Raw.CallVoidInt(data.Pointer, "set_StagePowerNoteCount", State.CustomCampaignTrackTotalNotes);
+                Plugin.Log.LogDebug($"Applied custom CampaignTrackData total notes={State.CustomCampaignTrackTotalNotes}");
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Could not populate Tour challenge track data: {e.Message}");
+            }
+        }
+
+        private static void Postfix(
+            RebirthClient.Common.Campaign.Definitions.CrowdDesireDefinition definition,
+            RebirthCommon.Engine.CampaignTrackData data,
+            RebirthCommon.Engine.ITour tour,
+            RebirthCommon.Engine.CrowdDesire __result)
+        {
+            if (__result == null || !State.CustomSongActive || State.CustomCampaignTrackTotalNotes <= 0) return;
+            try
+            {
+                int placeholderBase = 1000;
+                int scale = State.CustomCampaignTrackTotalNotes;
+
+                if (__result is RebirthCommon.Engine.Desires.DesireMaxOverhit overhit)
+                {
+                    int threshold = Raw.CallValue<int>(overhit.Pointer, "get_Threshold");
+                    int corrected = Math.Max(1, (threshold * scale + placeholderBase / 2) / placeholderBase);
+                    Raw.CallVoidInt(overhit.Pointer, "set__maxOverhit", corrected);
+                    Plugin.Log.LogDebug($"Scaled Tour overhit challenge {threshold} -> {corrected}");
+                }
+                else if (__result is RebirthCommon.Engine.Desires.DesireMaxStreakBreaks streaks)
+                {
+                    int threshold = Raw.CallValue<int>(streaks.Pointer, "get_Threshold");
+                    int corrected = Math.Max(1, (threshold * scale + placeholderBase / 2) / placeholderBase);
+                    Raw.CallVoidInt(streaks.Pointer, "set__maxStreakBreaks", corrected);
+                    Plugin.Log.LogDebug($"Scaled Tour streak-break challenge {threshold} -> {corrected}");
+                }
+                else if (__result is RebirthCommon.Engine.Desires.DesireTotalNotesHitSuccessfully notes)
+                {
+                    int threshold = Raw.CallValue<int>(notes.Pointer, "get_Threshold");
+                    int corrected = Math.Max(1, (threshold * scale + placeholderBase / 2) / placeholderBase);
+                    Raw.CallVoidInt(notes.Pointer, "set__notesRequired", corrected);
+                    Plugin.Log.LogDebug($"Scaled Tour total-notes challenge {threshold} -> {corrected}");
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Could not scale Tour challenge thresholds: {e.Message}");
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Gameplay.HUD.Campaign.CrowdDesireProgressView),
+        "Initialize")]
+    internal static class Patch_CrowdDesireProgressView_Initialize
+    {
+        private static void Postfix(
+            RebirthClient.Gameplay.HUD.Campaign.CrowdDesireProgressView __instance,
+            RebirthCommon.Engine.CrowdDesire crowdDesire)
+        {
+            if (__instance == null || crowdDesire == null ||
+                !State.CustomSongActive || State.CustomCampaignTrackTotalNotes <= 0) return;
+
+            try
+            {
+                int count = State.CustomCampaignTrackTotalNotes;
+                if (crowdDesire is RebirthCommon.Engine.Desires.DesireMaxOverhit overhit)
+                {
+                    int threshold = Math.Max(1, count / 100);
+                    Raw.CallVoidInt(overhit.Pointer, "set__maxOverhit", threshold);
+                    if (__instance._goalDescriptionText != null)
+                        __instance._goalDescriptionText.text = $"Perform fewer than {threshold} Note overhits";
+                    Plugin.Log.LogDebug($"Custom Tour overhit threshold set to {threshold}");
+                }
+                else if (crowdDesire is RebirthCommon.Engine.Desires.DesireMaxStreakBreaks streaks)
+                {
+                    int threshold = Math.Max(1, count / 100);
+                    Raw.CallVoidInt(streaks.Pointer, "set__maxStreakBreaks", threshold);
+                    if (__instance._goalDescriptionText != null)
+                        __instance._goalDescriptionText.text = $"Perform fewer than {threshold} Note Streak breaks";
+                    Plugin.Log.LogDebug($"Custom Tour streak-break threshold set to {threshold}");
+                }
+                else if (crowdDesire is RebirthCommon.Engine.Desires.DesireTotalNotesHitSuccessfully notes)
+                {
+                    int threshold = Math.Max(1, count * 9 / 10);
+                    Raw.CallVoidInt(notes.Pointer, "set__notesRequired", threshold);
+                    Plugin.Log.LogDebug($"Custom Tour total-notes threshold set to {threshold}");
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Could not update Tour challenge UI threshold: {e.Message}");
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Gameplay.HUD.Campaign.CrowdDesireProgressView),
+        "Update")]
+    internal static class Patch_CrowdDesireProgressView_Update
+    {
+        private static bool _logged;
+
+        private static void Postfix(
+            RebirthClient.Gameplay.HUD.Campaign.CrowdDesireProgressView __instance)
+        {
+            if (!State.CustomSongActive || State.CustomCampaignTrackTotalNotes <= 0 ||
+                __instance?._goalDescriptionText == null) return;
+
+            try
+            {
+                int count = State.CustomCampaignTrackTotalNotes;
+                int threshold = Math.Max(1, count / 100);
+                var text = __instance._goalDescriptionText.text ?? "";
+
+                if (text.IndexOf("overhit", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    __instance._goalDescriptionText.text =
+                        $"Perform fewer than {threshold} Note overhits";
+                }
+                else if (text.IndexOf("streak", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    __instance._goalDescriptionText.text =
+                        $"Perform fewer than {threshold} Note Streak breaks";
+                }
+
+                if (!_logged)
+                {
+                    _logged = true;
+                    Plugin.Log.LogInfo(
+                        $"Tour custom challenge correction active (chart total={count}, scaled threshold={threshold}).");
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Could not maintain Tour challenge text: {e.Message}");
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(RebirthClient.Gameplay.Controllers.PlayerController), "PlayMissSound")]
     internal static class Patch_PlayerController_PlayMissSound
     {
-        private static bool Prefix() => !Plugin.CfgMuteMissSounds.Value;
+        private static bool Prefix()
+        {
+            if (Plugin.CfgMuteMissSounds.Value)
+            {
+                Plugin.Log.LogDebug("Blocked PlayerController.PlayMissSound");
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(RebirthClient.Gameplay.Controllers.PlayerController), "PlaySound")]
+    internal static class Patch_PlayerController_PlaySound
+    {
+        private static bool Prefix(string soundName)
+        {
+            if (!Plugin.CfgMuteMissSounds.Value || string.IsNullOrEmpty(soundName)) return true;
+
+            var lowered = soundName.ToLowerInvariant();
+            if (lowered.Contains("miss") || lowered.Contains("overstrum") || lowered.Contains("streakloss") || lowered.Contains("streak loss"))
+            {
+                Plugin.Log.LogDebug($"Blocked PlayerController.PlaySound({soundName})");
+                return false;
+            }
+            return true;
+        }
     }
 
     // ---------------------------------------------------------------- online safety
