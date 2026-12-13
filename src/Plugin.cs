@@ -34,6 +34,7 @@ namespace Encore
         internal static ConfigEntry<bool> CfgOverlay;
         internal static ConfigEntry<bool> CfgVocals;
         internal static ConfigEntry<bool> CfgMuteMissSounds;
+        internal static ConfigEntry<bool> CfgExcludeCustomsFromTour;
         internal static ConfigEntry<bool> CfgHideConsole;
         internal static ConfigEntry<bool> CfgFillDifficulties;
         internal static ConfigEntry<bool> CfgDifficultyNotice;
@@ -74,6 +75,8 @@ namespace Encore
                 "Turn off BepInEx's console window after the first launch (it shows setup progress the first time).");
                         CfgMuteMissSounds = Config.Bind("Gameplay", "MuteMissSounds", false,
                 "Silence the miss/overstrum sound effects (all songs).");
+                        CfgExcludeCustomsFromTour = Config.Bind("Gameplay", "ExcludeCustomsFromTour", false,
+                "Do not offer custom songs in Tour mode.");
             CfgAlwaysShowLyrics = Config.Bind("Gameplay", "AlwaysShowLyrics", false,
                 "Show the song's lyrics at the top of the screen when nobody is playing vocals (all songs).");
             CfgLyricsY = Config.Bind("Lyrics", "PositionFromTop", 160f,

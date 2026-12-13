@@ -49,6 +49,12 @@ namespace Encore.Game
             Raw.SetValue(c, "_noteEndTime", lastNoteUs);
             Raw.SetValue(c, "_endTime", endUs);
 
+            int guitarNotes = src.Guitar.Difficulties[3].Count;
+            int bassNotes = src.Bass.Difficulties[3].Count;
+            int drumNotes = src.Drums.Difficulties[3].Count;
+            int vocalNotes = src.Vocals.Notes.Count;
+            State.CustomCampaignTrackTotalNotes = Math.Max(guitarNotes, Math.Max(bassNotes, Math.Max(drumNotes, vocalNotes)));
+
             Plugin.Log.LogInfo($"Built chart for \"{song.Name}\": guitar={Count(src.Guitar)} bass={Count(src.Bass)} drums={src.Drums.Difficulties[3].Count} (expert), end={endUs / 1e6:F1}s");
             return chart;
         }
